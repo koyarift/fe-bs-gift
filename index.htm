@@ -31,6 +31,10 @@ header h1 { font-size: 1.05rem; color: #fbbf24; }
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
 label { display: block; font-size: .8rem; color: var(--muted); margin: 12px 0 6px; }
 label:first-child { margin-top: 0; }
+.input-wrap { position: relative; display: flex; align-items: center; }
+.input-wrap input { padding-right: 32px; }
+.clear-btn { position: absolute; right: 6px; background: none; border: none; color: var(--muted); font-size: 1.1rem; padding: 4px 6px; cursor: pointer; }
+.clear-btn:active { color: #fff; }
 input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 1rem; }
 .part-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .part-btn { padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--muted); font-size: .9rem; font-weight: 700; cursor: pointer; }
@@ -42,15 +46,28 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
 .rating-btn.selected[data-val="△ まあまあ"] { background: var(--normal); border-color: var(--normal); color: #fff; }
 .rating-btn.selected[data-val="× 苦手"] { background: var(--bad); border-color: var(--bad); color: #fff; }
 .btn-primary { width: 100%; padding: 12px; margin-top: 18px; border: none; border-radius: 8px; background: var(--accent); color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer; }
+.todo-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-top: 16px; }
+.todo-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.todo-title { font-size: .85rem; font-weight: 700; color: #38bdf8; }
+.btn-refresh { background: none; border: 1px solid var(--border); color: var(--muted); font-size: .75rem; padding: 4px 8px; border-radius: 6px; cursor: pointer; }
+.todo-list { display: flex; flex-direction: column; gap: 6px; }
+.todo-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; background: #0f172a; border: 1px solid var(--border); border-radius: 8px; font-size: .85rem; cursor: pointer; text-align: left; color: var(--text); }
+.todo-item:active { border-color: #fbbf24; }
+.todo-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .filter-bar { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
-.filter-bar input { flex: 2; min-width: 130px; font-size: .9rem; padding: 8px 10px; }
+.filter-bar .input-wrap { flex: 2; min-width: 130px; }
+.filter-bar input { font-size: .9rem; padding: 8px 32px 8px 10px; }
 .filter-bar select { flex: 1; min-width: 95px; font-size: .85rem; padding: 8px 6px; }
 .group-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 12px; overflow: hidden; }
-.group-header { padding: 10px 14px; background: rgba(255,255,255,.03); font-weight: 700; font-size: .95rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; }
+.group-header { padding: 10px 14px; background: rgba(255,255,255,.03); font-weight: 700; font-size: .95rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.char-header-left { display: flex; align-items: center; gap: 10px; }
+.char-icon { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: top center; border: 1px solid #475569; background: #0f172a; flex-shrink: 0; }
 .record-item { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 .record-item:last-child { border-bottom: none; }
 .record-main { flex: 1; }
 .record-title { font-size: .95rem; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.jump-link { cursor: pointer; text-decoration: underline dotted #64748b; text-underline-offset: 3px; }
+.jump-link:active { color: #fbbf24; }
 .record-sub { font-size: .78rem; color: var(--muted); margin-top: 3px; }
 .part-tag { font-size: .7rem; padding: 2px 6px; border-radius: 4px; font-weight: 700; background: #1e3a8a; color: #93c5fd; border: 1px solid #3b82f6; }
 .part-tag.p3 { background: #581c87; color: #d8b4fe; border-color: #a855f7; }
@@ -64,25 +81,6 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
 .empty-msg { text-align: center; color: var(--muted); padding: 32px 16px; font-size: .9rem; }
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #10b981; color: #fff; padding: 10px 20px; border-radius: 999px; font-size: .85rem; font-weight: 700; opacity: 0; transition: opacity .25s; pointer-events: none; }
 .toast.show { opacity: 1; }
-.todo-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-top: 16px; }
-.todo-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-.todo-title { font-size: .85rem; font-weight: 700; color: #38bdf8; }
-.btn-refresh { background: none; border: 1px solid var(--border); color: var(--muted); font-size: .75rem; padding: 4px 8px; border-radius: 6px; cursor: pointer; }
-.todo-list { display: flex; flex-direction: column; gap: 6px; }
-.todo-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; background: #0f172a; border: 1px solid var(--border); border-radius: 8px; font-size: .85rem; cursor: pointer; text-align: left; color: var(--text); }
-.todo-item:active { border-color: #fbbf24; }
-.todo-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.jump-link { cursor: pointer; text-decoration: underline dotted #64748b; text-underline-offset: 3px; }
-.jump-link:active { color: #fbbf24; }
-.input-wrap { position: relative; display: flex; align-items: center; }
-.input-wrap input { padding-right: 32px; }
-.clear-btn {
-  position: absolute; right: 6px; background: none; border: none;
-  color: var(--muted); font-size: 1.1rem; padding: 4px 6px; cursor: pointer;
-}
-.clear-btn:active { color: #fff; }
-.filter-bar .input-wrap { flex: 2; min-width: 130px; }
-
 </style>
 </head>
 <body>
@@ -109,20 +107,19 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
       </div>
 
       <label>キャラクター名</label>
-            <div class="input-wrap">
+      <div class="input-wrap">
         <input type="text" id="inputChar" list="charList" placeholder="キャラ名を入力">
         <button type="button" class="clear-btn" onclick="clearField('inputChar')">×</button>
       </div>
-
       <datalist id="charList"></datalist>
 
       <label>贈り物名</label>
-            <div class="input-wrap">
+      <div class="input-wrap">
         <input type="text" id="inputItem" list="itemList" placeholder="贈り物名を入力">
         <button type="button" class="clear-btn" onclick="clearField('inputItem')">×</button>
       </div>
-
       <datalist id="itemList"></datalist>
+
       <label>反応</label>
       <div class="rating-grid">
         <button type="button" class="rating-btn selected" data-val="◎ とても" onclick="selectRating('◎ とても', this)">◎ とても</button>
@@ -135,25 +132,22 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
       <input type="text" id="inputNote" placeholder="補足があれば入力">
 
       <button type="button" class="btn-primary" onclick="saveRecord()">この内容で記録する</button>
-            <div id="todoArea" class="todo-card" style="display:none">
+
+      <div id="todoArea" class="todo-card" style="display:none">
         <div class="todo-header">
           <span class="todo-title" id="todoTitle">🔍 未調査の組み合わせ（抜粋）</span>
           <button type="button" class="btn-refresh" onclick="renderTodo()">🔄 入れ替え</button>
         </div>
         <div id="todoList" class="todo-list"></div>
       </div>
-
     </div>
   </div>
-
   <div id="panel-byChar" class="panel">
     <div class="filter-bar">
-                  <div class="input-wrap">
+      <div class="input-wrap">
         <input type="text" id="searchChar" list="charList" placeholder="キャラ名で検索..." oninput="renderLists()">
         <button type="button" class="clear-btn" onclick="clearField('searchChar', true)">×</button>
       </div>
-
-
       <select id="filterCharPart" onchange="renderLists()">
         <option value="">全部</option>
         <option value="1部">1部</option>
@@ -172,12 +166,10 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
 
   <div id="panel-byItem" class="panel">
     <div class="filter-bar">
-                  <div class="input-wrap">
+      <div class="input-wrap">
         <input type="text" id="searchItem" list="itemList" placeholder="贈り物名で検索..." oninput="renderLists()">
         <button type="button" class="clear-btn" onclick="clearField('searchItem', true)">×</button>
       </div>
-
-
       <select id="filterItemPart" onchange="renderLists()">
         <option value="">全部</option>
         <option value="1部">1部</option>
@@ -212,13 +204,37 @@ let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
 let selectedPart = '1部';
 let selectedRating = '◎ とても';
 
+const IMG_BASE = 'https://nintendo.com';
+const MAIN_MAP = {
+  'イシュマール': 'main/img_chara_w1_pc.webp',
+  'カイ': 'main/img_chara_w1_pc.webp',
+  'ディートリヒ': 'main/img_chara_w2_pc.webp',
+  'セオドラ': 'main/img_chara_w3_pc.webp',
+  'レダ': 'main/img_chara_w4_pc.webp'
+};
+const WARRIORS = [
+  'ティアラ','ピーテル','ウルタンド','ファビオ','エスメラルダ','ミカエラ','ボナパルテ','トビヤス','リリアン',
+  'ライサンダー','バッカニア','シロッコ','オリンピア','ムウ','ベルトラン','ゲイツ','ダンテ','タリムーン',
+  'ウーシュラ','シモン','オルヘル','ディエゴ','ニネ','アナトリア','サラン','ナジャ','グザラン',
+  'イオ','カターニャ','ヌディーヌ','ベンディッツ','アレキサンドラ','ネイサン','キリーク','コウカ','トロイア'
+];
+const OTHERS = ['フォトナ','ソレル','カーラ','マーズ','アウロラ','マリア','アンナ','ラクシャ導師','ソティス'];
+
+function getAutoIconUrl(name) {
+  if (MAIN_MAP[name]) return IMG_BASE + MAIN_MAP[name];
+  const wIdx = WARRIORS.indexOf(name);
+  if (wIdx >= 0) return IMG_BASE + 'warrior/select/btn_' + (wIdx + 1) + '.webp';
+  const oIdx = OTHERS.indexOf(name);
+  if (oIdx >= 0) return IMG_BASE + 'other/select/btn_' + (oIdx + 1) + '.webp';
+  return '';
+}
+
 function selectPart(part, btn) {
   selectedPart = part;
   document.querySelectorAll('.part-btn').forEach(b => b.classList.remove('selected'));
   btn.classList.add('selected');
   renderTodo();
 }
-
 
 function selectRating(val, btn) {
   selectedRating = val;
@@ -231,7 +247,6 @@ function clearField(id, isSearch) {
   if (isSearch) renderLists();
 }
 
-  
 function switchTab(tabName, el) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -241,7 +256,6 @@ function switchTab(tabName, el) {
     renderLists();
   }
 }
-
 function jumpSearch(targetTab, keyword) {
   const tabBtns = document.querySelectorAll('.tab');
   if (targetTab === 'byItem') {
@@ -258,7 +272,6 @@ function jumpSearch(targetTab, keyword) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-  
 function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
@@ -279,14 +292,53 @@ function updateAutocomplete() {
   renderTodo();
 }
 
+function renderTodo() {
+  const area = document.getElementById('todoArea');
+  const listEl = document.getElementById('todoList');
+  const titleEl = document.getElementById('todoTitle');
+  const chars = [...new Set(records.map(r => r.char))];
+  const items = [...new Set(records.map(r => r.item))];
+  if (!chars.length || !items.length) { area.style.display = 'none'; return; }
+
+  const doneSet = new Set(records.map(r => r.part + '|' + r.char + '|' + r.item));
+  const missing = [];
+  chars.forEach(c => {
+    items.forEach(i => {
+      if (!doneSet.has(selectedPart + '|' + c + '|' + i)) {
+        missing.push({ part: selectedPart, char: c, item: i });
+      }
+    });
+  });
+  if (!missing.length) { area.style.display = 'none'; return; }
+
+  area.style.display = 'block';
+  titleEl.textContent = '🔍 ' + selectedPart + 'の未調査（残り' + missing.length + '件から抜粋）';
+  for (let i = missing.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [missing[i], missing[j]] = [missing[j], missing[i]];
+  }
+  listEl.innerHTML = '';
+  missing.slice(0, 8).forEach(m => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'todo-item';
+    const pClass = m.part === '3部' ? 'p3' : '';
+    btn.innerHTML = '<div class="todo-left"><span class="part-tag ' + pClass + '">' + esc(m.part) + '</span><span>' + esc(m.char) + '</span><span style="color:var(--muted)">×</span><span>' + esc(m.item) + '</span></div><span style="color:#fbbf24;font-size:.75rem">入力 ＞</span>';
+    btn.onclick = () => {
+      document.getElementById('inputChar').value = m.char;
+      document.getElementById('inputItem').value = m.item;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('入力欄にセットしました');
+    };
+    listEl.appendChild(btn);
+  });
+}
+
 function saveRecord() {
   const char = document.getElementById('inputChar').value.trim();
   const item = document.getElementById('inputItem').value.trim();
   const note = document.getElementById('inputNote').value.trim();
-  if (!char || !item) {
-    alert('キャラクター名と贈り物名を入力してください');
-    return;
-  }
+  if (!char || !item) { alert('キャラクター名と贈り物名を入力してください'); return; }
   const idx = records.findIndex(r => r.part === selectedPart && r.char === char && r.item === item);
   const rec = { id: Date.now(), part: selectedPart, char: char, item: item, rating: selectedRating, note: note };
   if (idx >= 0) {
@@ -320,54 +372,37 @@ const ord = { '◎ とても': 1, '○ 普通': 2, '△ まあまあ': 3, '× �
 
 function buildGroupHtml(list, keyField, subField, emptyEl) {
   const g = {};
-  list.forEach(r => {
-    if (!g[r[keyField]]) g[r[keyField]] = [];
-    g[r[keyField]].push(r);
-  });
+  list.forEach(r => { (g[r[keyField]] = g[r[keyField]] || []).push(r); });
   const keys = Object.keys(g).sort();
-  if (!keys.length) {
-    emptyEl.innerHTML = '<div class="empty-msg">該当する記録がありません</div>';
-    return;
-  }
+  if (!keys.length) { emptyEl.innerHTML = '<div class="empty-msg">該当する記録がありません</div>'; return; }
   const nextTab = subField === 'item' ? 'byItem' : 'byChar';
   emptyEl.innerHTML = keys.map(k => {
     const rows = g[k].sort((a, b) => ord[a.rating] - ord[b.rating] || a.part.localeCompare(b.part));
+    let headerLeft = '<span>' + esc(k) + '</span>';
+    if (keyField === 'char') {
+      const url = getAutoIconUrl(k);
+      const iconHtml = url ? '<img class="char-icon" src="' + url + '" onerror="this.style.display=\'none\'">' : '';
+      headerLeft = '<div class="char-header-left">' + iconHtml + '<span>' + esc(k) + '</span></div>';
+    }
     const itemsHtml = rows.map(r => {
       const pClass = r.part === '3部' ? 'p3' : '';
       const noteHtml = r.note ? '<div class="record-sub">' + esc(r.note) + '</div>' : '';
-      const safeSub = esc(r[subField]).replace(/'/g, "\\'");
-      return '<div class="record-item">' +
-        '<div class="record-main">' +
-          '<div class="record-title"><span class="part-tag ' + pClass + '">' + esc(r.part) + '</span><span class="jump-link" onclick="jumpSearch(\'' + nextTab + '\', \'' + safeSub + '\')">' + esc(r[subField]) + '</span></div>' +
-          noteHtml +
-        '</div>' +
-        '<span class="badge ' + badgeCls(r.rating) + '">' + r.rating + '</span>' +
-        '<button type="button" class="del-btn" onclick="deleteRecord(' + r.id + ')">×</button>' +
-      '</div>';
+      return '<div class="record-item"><div class="record-main"><div class="record-title"><span class="part-tag ' + pClass + '">' + esc(r.part) + '</span><span class="jump-link" onclick="jumpSearch(\'' + nextTab + '\', this.textContent)">' + esc(r[subField]) + '</span></div>' + noteHtml + '</div><span class="badge ' + badgeCls(r.rating) + '">' + r.rating + '</span><button type="button" class="del-btn" onclick="deleteRecord(' + r.id + ')">×</button></div>';
     }).join('');
-    return '<div class="group-card"><div class="group-header"><span>' + esc(k) + '</span><span style="color:var(--muted);font-size:.8rem">' + rows.length + '件</span></div>' + itemsHtml + '</div>';
+    return '<div class="group-card"><div class="group-header">' + headerLeft + '<span style="color:var(--muted);font-size:.8rem">' + rows.length + '件</span></div>' + itemsHtml + '</div>';
   }).join('');
 }
 
-
 function renderLists() {
-  const qc = document.getElementById('searchChar').value.trim().toLowerCase();
-  const pc = document.getElementById('filterCharPart').value;
-  const fc = document.getElementById('filterCharRating').value;
-  const listC = records.filter(r => (!qc || r.char.toLowerCase().includes(qc)) && (!pc || r.part === pc) && (!fc || r.rating === fc));
-  buildGroupHtml(listC, 'char', 'item', document.getElementById('listByChar'));
-
-  const qi = document.getElementById('searchItem').value.trim().toLowerCase();
-  const pi = document.getElementById('filterItemPart').value;
-  const fi = document.getElementById('filterItemRating').value;
-  const listI = records.filter(r => (!qi || r.item.toLowerCase().includes(qi)) && (!pi || r.part === pi) && (!fi || r.rating === fi));
-  buildGroupHtml(listI, 'item', 'char', document.getElementById('listByItem'));
+  const qc = document.getElementById('searchChar').value.trim().toLowerCase(), pc = document.getElementById('filterCharPart').value, fc = document.getElementById('filterCharRating').value;
+  buildGroupHtml(records.filter(r => (!qc || r.char.toLowerCase().includes(qc)) && (!pc || r.part === pc) && (!fc || r.rating === fc)), 'char', 'item', document.getElementById('listByChar'));
+  const qi = document.getElementById('searchItem').value.trim().toLowerCase(), pi = document.getElementById('filterItemPart').value, fi = document.getElementById('filterItemRating').value;
+  buildGroupHtml(records.filter(r => (!qi || r.item.toLowerCase().includes(qi)) && (!pi || r.part === pi) && (!fi || r.rating === fi)), 'item', 'char', document.getElementById('listByItem'));
 }
 
 function exportData() {
-  const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' }));
   a.download = 'fe_gift_backup_' + new Date().toISOString().slice(0, 10) + '.json';
   a.click();
 }
@@ -379,73 +414,11 @@ function importData(e) {
   reader.onload = ev => {
     try {
       const data = JSON.parse(ev.target.result);
-      if (Array.isArray(data)) {
-        records = data;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-        updateAutocomplete();
-        renderLists();
-        showToast('データを復元しました');
-      }
-    } catch (err) {
-      alert('読み込みに失敗しました');
-    }
+      if (Array.isArray(data)) { records = data; localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); updateAutocomplete(); renderLists(); showToast('データを復元しました'); }
+    } catch { alert('読み込みに失敗しました'); }
   };
   reader.readAsText(file);
 }
-
-function renderTodo() {
-  const area = document.getElementById('todoArea');
-  const listEl = document.getElementById('todoList');
-  const titleEl = document.getElementById('todoTitle');
-
-  const chars = [...new Set(records.map(r => r.char))];
-  const items = [...new Set(records.map(r => r.item))];
-  if (!chars.length || !items.length) {
-    area.style.display = 'none';
-    return;
-  }
-
-  const doneSet = new Set(records.map(r => r.part + '|' + r.char + '|' + r.item));
-  const missing = [];
-  chars.forEach(c => {
-    items.forEach(i => {
-      if (!doneSet.has(selectedPart + '|' + c + '|' + i)) {
-        missing.push({ part: selectedPart, char: c, item: i });
-      }
-    });
-  });
-
-  if (!missing.length) {
-    area.style.display = 'none';
-    return;
-  }
-
-  area.style.display = 'block';
-  titleEl.textContent = '🔍 ' + selectedPart + 'の未調査（残り' + missing.length + '件から抜粋）';
-
-  for (let i = missing.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [missing[i], missing[j]] = [missing[j], missing[i]];
-  }
-  const sample = missing.slice(0, 8);
-
-  listEl.innerHTML = '';
-  sample.forEach(m => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'todo-item';
-    const pClass = m.part === '3部' ? 'p3' : '';
-    btn.innerHTML = '<div class="todo-left"><span class="part-tag ' + pClass + '">' + esc(m.part) + '</span><span>' + esc(m.char) + '</span><span style="color:var(--muted)">×</span><span>' + esc(m.item) + '</span></div><span style="color:#fbbf24;font-size:.75rem">入力 ＞</span>';
-    btn.onclick = () => {
-      document.getElementById('inputChar').value = m.char;
-      document.getElementById('inputItem').value = m.item;
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      showToast('入力欄にセットしました');
-    };
-    listEl.appendChild(btn);
-  });
-}
-
 
 updateAutocomplete();
 </script>
