@@ -64,6 +64,14 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
 .empty-msg { text-align: center; color: var(--muted); padding: 32px 16px; font-size: .9rem; }
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #10b981; color: #fff; padding: 10px 20px; border-radius: 999px; font-size: .85rem; font-weight: 700; opacity: 0; transition: opacity .25s; pointer-events: none; }
 .toast.show { opacity: 1; }
+.todo-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-top: 16px; }
+.todo-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.todo-title { font-size: .85rem; font-weight: 700; color: #38bdf8; }
+.btn-refresh { background: none; border: 1px solid var(--border); color: var(--muted); font-size: .75rem; padding: 4px 8px; border-radius: 6px; cursor: pointer; }
+.todo-list { display: flex; flex-direction: column; gap: 6px; }
+.todo-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; background: #0f172a; border: 1px solid var(--border); border-radius: 8px; font-size: .85rem; cursor: pointer; text-align: left; color: var(--text); }
+.todo-item:active { border-color: #fbbf24; }
+.todo-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -108,6 +116,14 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
       <input type="text" id="inputNote" placeholder="補足があれば入力">
 
       <button type="button" class="btn-primary" onclick="saveRecord()">この内容で記録する</button>
+            <div id="todoArea" class="todo-card" style="display:none">
+        <div class="todo-header">
+          <span class="todo-title" id="todoTitle">🔍 未調査の組み合わせ（抜粋）</span>
+          <button type="button" class="btn-refresh" onclick="renderTodo()">🔄 入れ替え</button>
+        </div>
+        <div id="todoList" class="todo-list"></div>
+      </div>
+
     </div>
   </div>
 
@@ -206,6 +222,7 @@ function updateAutocomplete() {
   document.getElementById('charList').innerHTML = chars.map(c => '<option value="' + esc(c) + '">').join('');
   document.getElementById('itemList').innerHTML = items.map(i => '<option value="' + esc(i) + '">').join('');
   document.getElementById('countBadge').textContent = records.length + '件';
+  renderTodo();
 }
 
 function saveRecord() {
@@ -317,6 +334,64 @@ function importData(e) {
     }
   };
   reader.readAsText(file);
+}
+
+function renderTodo() {
+  const area = document.getElementById('todoArea');
+  const listEl = document.getElementById('todoList');
+  const titleEl = document.getElementById('todoTitle');
+
+  const chars = [...new Set(records.map(r => r.char))];
+  const items = [...new Set(records.map(r => r.item))];
+  if (!chars.length || !items.length) {
+    area.style.display = 'none';
+    return;
+  }
+
+  const doneSet = new Set(records.map(r => r.part + '|' + r.char + '|' + r.item));
+  const missing = [];
+  ['1部', '3部'].forEach(part => {
+    chars.forEach(c => {
+      items.forEach(i => {
+        if (!doneSet.has(part + '|' + c + '|' + i)) {
+          missing.push({ part: part, char: c, item: i });
+        }
+      });
+    });
+  });
+
+  if (!missing.length) {
+    area.style.display = 'none';
+    return;
+  }
+
+  area.style.display = 'block';
+  titleEl.textContent = '🔍 未調査の組み合わせ（残り' + missing.length + '件から抜粋）';
+
+  // シャッフルして最大8件だけ表示
+  for (let i = missing.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [missing[i], missing[j]] = [missing[j], missing[i]];
+  }
+  const sample = missing.slice(0, 8);
+
+  listEl.innerHTML = '';
+  sample.forEach(m => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'todo-item';
+    const pClass = m.part === '3部' ? 'p3' : '';
+    btn.innerHTML = '<div class="todo-left"><span class="part-tag ' + pClass + '">' + esc(m.part) + '</span><span>' + esc(m.char) + '</span><span style="color:var(--muted)">×</span><span>' + esc(m.item) + '</span></div><span style="color:#fbbf24;font-size:.75rem">入力 ＞</span>';
+    btn.onclick = () => {
+      const partBtns = document.querySelectorAll('.part-btn');
+      selectPart(m.part, m.part === '1部' ? partBtns : partBtns);
+      document.getElementById('inputChar').value = m.char;
+      document.getElementById('inputItem').value = m.item;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('入力欄にセットしました');
+    };
+    listEl.appendChild(btn);
+  });
 }
 
 updateAutocomplete();
