@@ -201,17 +201,6 @@ function setOcrTarget(target) {
   document.getElementById('targetItemBtn').classList.toggle('active', target === 'item');
 }
 
-function loadTesseract() {
-  return new Promise((resolve, reject) => {
-    if (window.Tesseract) return resolve(window.Tesseract);
-    const s = document.createElement('script');
-    s.src = 'https://jsdelivr.net';
-    s.onload = () => resolve(window.Tesseract);
-    s.onerror = () => reject(new Error('OCRエンジンの読み込みに失敗しました'));
-    document.head.appendChild(s);
-  });
-}
-
 async function runOCR(e) {
   const file = e.target.files.item(0);
   if (!file) return;
@@ -224,28 +213,25 @@ async function runOCR(e) {
   box.style.display = 'block';
   controls.style.display = 'none';
   overlay.innerHTML = '';
-  status.textContent = '文字認識エンジンを準備中...';
+  status.textContent = '画像を解析中...';
 
   try {
-    const T = await loadTesseract();
     const imgUrl = URL.createObjectURL(file);
     imgEl.src = imgUrl;
     await new Promise(r => imgEl.onload = r);
 
+    if (!('TextDetector' in window)) {
+      status.innerHTML = '※このブラウザでは自動枠表示が使えません。<br>Chromeのアドレスバーに <b>chrome://flags/#enable-experimental-web-platform-features</b> を開いて「Enabled」にすると使えるようになります。';
+      return;
+    }
+
+    const detector = new TextDetector();
+    const blocks = await detector.detect(imgEl);
     const w = imgEl.naturalWidth;
     const h = imgEl.naturalHeight;
 
-    status.textContent = '画像内の文字位置を解析中...（初回は10〜20秒かかります）';
-    const res = await T.recognize(imgUrl, 'jpn', {
-      logger: m => {
-        if (m.status === 'recognizing text') {
-          status.textContent = '解析中... ' + Math.round(m.progress * 100) + '%';
-        }
-      }
-    });
-
-    const lines = (res.data.lines || []).filter(l => l.text.replace(/\s+/g, '').length >= 2);
-    if (!lines.length) {
+    const validBlocks = blocks.filter(b => b.rawValue && b.rawValue.replace(/\s+/g, '').length >= 2);
+    if (!validBlocks.length) {
       status.textContent = '文字が見つかりませんでした。もう少し近づけて撮ってください。';
       return;
     }
@@ -253,15 +239,15 @@ async function runOCR(e) {
     status.textContent = '写真の水色枠をタップすると入力欄に入ります：';
     controls.style.display = 'block';
 
-    lines.forEach(line => {
-      const cleanText = line.text.replace(/\s+/g, '').trim();
-      const b = line.bbox;
+    validBlocks.forEach(block => {
+      const cleanText = block.rawValue.replace(/\s+/g, '').trim();
+      const boxRect = block.boundingBox;
       const div = document.createElement('div');
       div.className = 'word-box';
-      div.style.left = (b.x0 / w * 100) + '%';
-      div.style.top = (b.y0 / h * 100) + '%';
-      div.style.width = ((b.x1 - b.x0) / w * 100) + '%';
-      div.style.height = ((b.y1 - b.y0) / h * 100) + '%';
+      div.style.left = (boxRect.x / w * 100) + '%';
+      div.style.top = (boxRect.y / h * 100) + '%';
+      div.style.width = (boxRect.width / w * 100) + '%';
+      div.style.height = (boxRect.height / h * 100) + '%';
       div.title = cleanText;
       div.onclick = () => {
         div.classList.add('picked');
@@ -270,10 +256,11 @@ async function runOCR(e) {
       overlay.appendChild(div);
     });
   } catch (err) {
-    status.textContent = 'エラー: ' + err.message;
+    status.textContent = '読み取りエラー: ' + err.message;
   }
   e.target.value = '';
 }
+
 
 function applyOcrText(text) {
   if (ocrTarget === 'char') {
