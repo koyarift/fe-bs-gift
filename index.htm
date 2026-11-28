@@ -209,10 +209,14 @@ async function runOCR(e) {
   box.style.display = 'block';
   controls.style.display = 'none';
   chips.innerHTML = '';
-  status.textContent = '文字を読み取り中...（初回は辞書読込のため10〜20秒ほどかかります）';
+  status.textContent = '画像を調整中...';
 
   try {
-    const res = await Tesseract.recognize(file, 'jpn', {
+    // 画像をリサイズ＆白黒コントラスト強調（黒背景・白文字対策）
+    const processedImg = await preprocessImage(file);
+    status.textContent = '文字を読み取り中...（初回は10〜20秒ほどかかります）';
+
+    const res = await Tesseract.recognize(processedImg, 'jpn', {
       logger: m => {
         if (m.status === 'recognizing text') {
           status.textContent = '解析中... ' + Math.round(m.progress * 100) + '%';
@@ -226,20 +230,61 @@ async function runOCR(e) {
       .filter(s => s.length >= 2);
 
     if (!lines.length) {
-      status.textContent = '文字を認識できませんでした。もう少し近づけて撮ってみてください。';
+      status.textContent = '文字が見つかりませんでした。文字部分だけアップで撮ってください。';
       return;
     }
 
     status.textContent = '読み取った文字をタップすると下の欄に入ります：';
     controls.style.display = 'block';
-    chips.innerHTML = lines.map(line => {
-      return '<button type="button" class="ocr-chip" onclick="applyOcrText(\'' + esc(line).replace(/'/g, "\\'") + '\')">' + esc(line) + '</button>';
-    }).join('');
+    chips.innerHTML = '';
+    lines.forEach(line => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ocr-chip';
+      btn.textContent = line;
+      btn.onclick = () => applyOcrText(line);
+      chips.appendChild(btn);
+    });
   } catch (err) {
-    status.textContent = '読み取りエラーが発生しました（ネット接続を確認してください）';
+    status.textContent = '読み取りエラー: ' + err.message;
   }
   e.target.value = '';
 }
+
+function preprocessImage(file) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const maxW = 1000;
+      const scale = Math.min(1, maxW / img.width);
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const d = imgData.data;
+      let darkCount = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        if (gray < 128) darkCount++;
+      }
+      // 画面全体が暗い（黒背景に白文字）場合は色を反転して白背景・黒文字にする
+      const isDarkBg = darkCount > (d.length / 4) * 0.5;
+      for (let i = 0; i < d.length; i += 4) {
+        let v = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        if (isDarkBg) v = 255 - v;
+        v = v > 140 ? 255 : (v < 90 ? 0 : v);
+        d[i] = d[i + 1] = d[i + 2] = v;
+      }
+      ctx.putImageData(imgData, 0, 0);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.src = URL.createObjectURL(file);
+  });
+}
+
 
 function applyOcrText(text) {
   if (ocrTarget === 'char') {
