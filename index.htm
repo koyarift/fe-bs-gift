@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#1e293b">
 <title>FE万紫千紅 贈り物メモ</title>
-<script src="https://unpkg.com"></script>
 <style>
 :root {
   --bg: #0f172a;
@@ -46,11 +45,13 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
 .btn-cam { width: 100%; padding: 10px; margin-bottom: 12px; border: 1px dashed #3b82f6; border-radius: 8px; background: rgba(37,99,235,.15); color: #93c5fd; font-size: .9rem; font-weight: 700; cursor: pointer; }
 .ocr-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 12px; display: none; }
 .ocr-status { font-size: .8rem; color: #fbbf24; margin-bottom: 8px; }
-.ocr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.ocr-chip { background: #1e293b; border: 1px solid #475569; color: #f8fafc; padding: 6px 10px; border-radius: 6px; font-size: .85rem; cursor: pointer; }
 .ocr-mode { display: flex; gap: 6px; margin-bottom: 8px; font-size: .78rem; }
 .ocr-mode button { flex: 1; padding: 6px; border-radius: 6px; border: 1px solid var(--border); background: #1e293b; color: var(--muted); cursor: pointer; }
 .ocr-mode button.active { background: #0284c7; color: #fff; border-color: #38bdf8; font-weight: 700; }
+.img-wrap { position: relative; width: 100%; margin-top: 8px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+.img-wrap img { width: 100%; display: block; }
+.word-box { position: absolute; border: 2px solid #38bdf8; background: rgba(56, 189, 248, 0.25); cursor: pointer; border-radius: 4px; }
+.word-box.picked { border-color: #fbbf24; background: rgba(251, 191, 36, 0.45); }
 .filter-bar { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
 .filter-bar input { flex: 2; min-width: 130px; font-size: .9rem; padding: 8px 10px; }
 .filter-bar select { flex: 1; min-width: 95px; font-size: .85rem; padding: 8px 6px; }
@@ -73,21 +74,6 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
 .empty-msg { text-align: center; color: var(--muted); padding: 32px 16px; font-size: .9rem; }
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #10b981; color: #fff; padding: 10px 20px; border-radius: 999px; font-size: .85rem; font-weight: 700; opacity: 0; transition: opacity .25s; pointer-events: none; }
 .toast.show { opacity: 1; }
-  .img-wrap { position: relative; width: 100%; margin-top: 8px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
-.img-wrap img { width: 100%; display: block; }
-.word-box {
-  position: absolute;
-  border: 2px solid #38bdf8;
-  background: rgba(56, 189, 248, 0.25);
-  color: transparent;
-  cursor: pointer;
-  border-radius: 4px;
-}
-.word-box:active, .word-box.picked {
-  border-color: #fbbf24;
-  background: rgba(251, 191, 36, 0.45);
-}
-
 </style>
 </head>
 <body>
@@ -110,7 +96,7 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
       <button type="button" class="btn-cam" onclick="document.getElementById('camInput').click()">📷 カメラ・画像から文字を読み取る</button>
       <input type="file" id="camInput" accept="image/*" capture="environment" style="display:none" onchange="runOCR(event)">
 
-            <div id="ocrBox" class="ocr-box">
+      <div id="ocrBox" class="ocr-box">
         <div id="ocrStatus" class="ocr-status">解析中...</div>
         <div id="ocrControls" style="display:none">
           <div class="ocr-mode">
@@ -123,8 +109,6 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
           </div>
         </div>
       </div>
-
-
       <label>時期（部）</label>
       <div class="part-grid">
         <button type="button" class="part-btn selected" onclick="selectPart('1部', this)">1部</button>
@@ -291,42 +275,6 @@ async function runOCR(e) {
   e.target.value = '';
 }
 
-
-function preprocessImage(file) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      const maxW = 1000;
-      const scale = Math.min(1, maxW / img.width);
-      canvas.width = img.width * scale;
-      canvas.height = img.height * scale;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const d = imgData.data;
-      let darkCount = 0;
-      for (let i = 0; i < d.length; i += 4) {
-        const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-        if (gray < 128) darkCount++;
-      }
-      // 画面全体が暗い（黒背景に白文字）場合は色を反転して白背景・黒文字にする
-      const isDarkBg = darkCount > (d.length / 4) * 0.5;
-      for (let i = 0; i < d.length; i += 4) {
-        let v = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-        if (isDarkBg) v = 255 - v;
-        v = v > 140 ? 255 : (v < 90 ? 0 : v);
-        d[i] = d[i + 1] = d[i + 2] = v;
-      }
-      ctx.putImageData(imgData, 0, 0);
-      resolve(canvas.toDataURL('image/png'));
-    };
-    img.src = URL.createObjectURL(file);
-  });
-}
-
-
 function applyOcrText(text) {
   if (ocrTarget === 'char') {
     document.getElementById('inputChar').value = text;
@@ -368,9 +316,7 @@ function showToast(msg) {
 }
 
 function esc(str) {
-  return String(str).replace(/[&<>"']/g, m => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[m]));
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 function updateAutocomplete() {
