@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1e293b">
+<title>FE万紫千紅 贈り物メモ</title>
+<style>
+:root {
+  --bg: #0f172a;
+  --card: #1e293b;
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --accent: #d97706;
+  --border: #334155;
+  --best: #ec4899;
+  --good: #10b981;
+  --normal: #64748b;
+  --bad: #ef4444;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+body { background: var(--bg); color: var(--text); padding-bottom: 80px; }
+header { background: var(--card); padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+header h1 { font-size: 1.05rem; color: #fbbf24; }
+.tabs { display: flex; background: var(--card); border-bottom: 1px solid var(--border); }
+.tab { flex: 1; padding: 12px 4px; text-align: center; font-size: .85rem; color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; font-weight: 700; }
+.tab.active { color: #fbbf24; border-bottom-color: #fbbf24; }
+.container { max-width: 600px; margin: 0 auto; padding: 16px; }
+.panel { display: none; }
+.panel.active { display: block; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+label { display: block; font-size: .8rem; color: var(--muted); margin: 12px 0 6px; }
+label:first-child { margin-top: 0; }
+input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 1rem; }
+.part-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.part-btn { padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--muted); font-size: .9rem; font-weight: 700; cursor: pointer; }
+.part-btn.selected { background: #2563eb; border-color: #3b82f6; color: #fff; }
+.rating-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.rating-btn { padding: 10px 4px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: .82rem; font-weight: 700; cursor: pointer; }
+.rating-btn.selected[data-val="◎ とても"] { background: var(--best); border-color: var(--best); color: #fff; }
+.rating-btn.selected[data-val="○ 普通"] { background: var(--good); border-color: var(--good); color: #fff; }
+.rating-btn.selected[data-val="△ まあまあ"] { background: var(--normal); border-color: var(--normal); color: #fff; }
+.rating-btn.selected[data-val="× 苦手"] { background: var(--bad); border-color: var(--bad); color: #fff; }
+.btn-primary { width: 100%; padding: 12px; margin-top: 18px; border: none; border-radius: 8px; background: var(--accent); color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer; }
+.filter-bar { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+.filter-bar input { flex: 2; min-width: 130px; font-size: .9rem; padding: 8px 10px; }
+.filter-bar select { flex: 1; min-width: 95px; font-size: .85rem; padding: 8px 6px; }
+.group-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 12px; overflow: hidden; }
+.group-header { padding: 10px 14px; background: rgba(255,255,255,.03); font-weight: 700; font-size: .95rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; }
+.record-item { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.record-item:last-child { border-bottom: none; }
+.record-main { flex: 1; }
+.record-title { font-size: .95rem; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.record-sub { font-size: .78rem; color: var(--muted); margin-top: 3px; }
+.part-tag { font-size: .7rem; padding: 2px 6px; border-radius: 4px; font-weight: 700; background: #1e3a8a; color: #93c5fd; border: 1px solid #3b82f6; }
+.part-tag.p3 { background: #581c87; color: #d8b4fe; border-color: #a855f7; }
+.badge { padding: 3px 8px; border-radius: 999px; font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.badge-best { background: rgba(236,72,153,.2); color: #f472b6; border: 1px solid var(--best); }
+.badge-good { background: rgba(16,185,129,.2); color: #34d399; border: 1px solid var(--good); }
+.badge-normal { background: rgba(100,116,139,.2); color: #cbd5e1; border: 1px solid var(--normal); }
+.badge-bad { background: rgba(239,68,68,.2); color: #f87171; border: 1px solid var(--bad); }
+.del-btn { background: none; border: none; color: var(--muted); font-size: 1.1rem; padding: 4px 6px; cursor: pointer; }
+.btn-outline { width: 100%; padding: 10px; margin-top: 10px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text); font-size: .9rem; cursor: pointer; }
+.empty-msg { text-align: center; color: var(--muted); padding: 32px 16px; font-size: .9rem; }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #10b981; color: #fff; padding: 10px 20px; border-radius: 999px; font-size: .85rem; font-weight: 700; opacity: 0; transition: opacity .25s; pointer-events: none; }
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>FE万紫千紅 贈り物メモ</h1>
+  <span id="countBadge" style="font-size:.8rem;color:#94a3b8">0件</span>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('add', this)">＋ 記録する</div>
+  <div class="tab" onclick="switchTab('byChar', this)">キャラ別</div>
+  <div class="tab" onclick="switchTab('byItem', this)">贈り物別</div>
+  <div class="tab" onclick="switchTab('data', this)">バックアップ</div>
+</div>
+
+<div class="container">
+  <div id="panel-add" class="panel active">
+    <div class="card">
+      <label>時期（部）</label>
+      <div class="part-grid">
+        <button type="button" class="part-btn selected" onclick="selectPart('1部', this)">1部</button>
+        <button type="button" class="part-btn" onclick="selectPart('3部', this)">3部</button>
+      </div>
+
+      <label>キャラクター名</label>
+      <input type="text" id="inputChar" list="charList" placeholder="キャラ名を入力">
+      <datalist id="charList"></datalist>
+
+      <label>贈り物名</label>
+      <input type="text" id="inputItem" list="itemList" placeholder="贈り物名を入力">
+      <datalist id="itemList"></datalist>
+
+      <label>反応</label>
+      <div class="rating-grid">
+        <button type="button" class="rating-btn selected" data-val="◎ とても" onclick="selectRating('◎ とても', this)">◎ とても</button>
+        <button type="button" class="rating-btn" data-val="○ 普通" onclick="selectRating('○ 普通', this)">○ 普通</button>
+        <button type="button" class="rating-btn" data-val="△ まあまあ" onclick="selectRating('△ まあまあ', this)">△ まあまあ</button>
+        <button type="button" class="rating-btn" data-val="× 苦手" onclick="selectRating('× 苦手', this)">× 苦手</button>
+      </div>
+
+      <label>メモ（任意）</label>
+      <input type="text" id="inputNote" placeholder="補足があれば入力">
+
+      <button type="button" class="btn-primary" onclick="saveRecord()">この内容で記録する</button>
+    </div>
+  </div>
+
+  <div id="panel-byChar" class="panel">
+    <div class="filter-bar">
+      <input type="text" id="searchChar" placeholder="キャラ名で検索..." oninput="renderLists()">
+      <select id="filterCharPart" onchange="renderLists()">
+        <option value="">全部</option>
+        <option value="1部">1部</option>
+        <option value="3部">3部</option>
+      </select>
+      <select id="filterCharRating" onchange="renderLists()">
+        <option value="">全反応</option>
+        <option value="◎ とても">◎ とても</option>
+        <option value="○ 普通">○ 普通</option>
+        <option value="△ まあまあ">△ まあまあ</option>
+        <option value="× 苦手">× 苦手</option>
+      </select>
+    </div>
+    <div id="listByChar"></div>
+  </div>
+
+  <div id="panel-byItem" class="panel">
+    <div class="filter-bar">
+      <input type="text" id="searchItem" placeholder="贈り物名で検索..." oninput="renderLists()">
+      <select id="filterItemPart" onchange="renderLists()">
+        <option value="">全部</option>
+        <option value="1部">1部</option>
+        <option value="3部">3部</option>
+      </select>
+      <select id="filterItemRating" onchange="renderLists()">
+        <option value="">全反応</option>
+        <option value="◎ とても">◎ とても</option>
+        <option value="○ 普通">○ 普通</option>
+        <option value="△ まあまあ">△ まあまあ</option>
+        <option value="× 苦手">× 苦手</option>
+      </select>
+    </div>
+    <div id="listByItem"></div>
+  </div>
+
+  <div id="panel-data" class="panel">
+    <div class="card">
+      <p style="font-size:.85rem;color:var(--muted);line-height:1.5">データはこのブラウザ内に保存されます。定期的にJSONファイルとしてバックアップできます。</p>
+      <button type="button" class="btn-outline" onclick="exportData()">データをファイルに書き出す（JSON）</button>
+      <button type="button" class="btn-outline" onclick="document.getElementById('importFile').click()">バックアップファイルから復元する</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast">保存しました</div>
+
+<script>
+const STORAGE_KEY = 'fe_gift_records_v2';
+let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+let selectedPart = '1部';
+let selectedRating = '◎ とても';
+
+function selectPart(part, btn) {
+  selectedPart = part;
+  document.querySelectorAll('.part-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+function selectRating(val, btn) {
+  selectedRating = val;
+  document.querySelectorAll('.rating-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+function switchTab(tabName, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-' + tabName).classList.add('active');
+  if (tabName === 'byChar' || tabName === 'byItem') {
+    renderLists();
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function esc(str) {
+  return String(str).replace(/[&<>"']/g, m => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+}
+
+function updateAutocomplete() {
+  const chars = [...new Set(records.map(r => r.char))].sort();
+  const items = [...new Set(records.map(r => r.item))].sort();
+  document.getElementById('charList').innerHTML = chars.map(c => '<option value="' + esc(c) + '">').join('');
+  document.getElementById('itemList').innerHTML = items.map(i => '<option value="' + esc(i) + '">').join('');
+  document.getElementById('countBadge').textContent = records.length + '件';
+}
+
+function saveRecord() {
+  const char = document.getElementById('inputChar').value.trim();
+  const item = document.getElementById('inputItem').value.trim();
+  const note = document.getElementById('inputNote').value.trim();
+  if (!char || !item) {
+    alert('キャラクター名と贈り物名を入力してください');
+    return;
+  }
+  const idx = records.findIndex(r => r.part === selectedPart && r.char === char && r.item === item);
+  const rec = { id: Date.now(), part: selectedPart, char: char, item: item, rating: selectedRating, note: note };
+  if (idx >= 0) {
+    records[idx] = rec;
+    showToast(selectedPart + 'の記録を更新しました');
+  } else {
+    records.unshift(rec);
+    showToast(selectedPart + 'として記録しました');
+  }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+  document.getElementById('inputItem').value = '';
+  updateAutocomplete();
+}
+
+function deleteRecord(id) {
+  if (!confirm('この記録を削除しますか？')) return;
+  records = records.filter(r => r.id !== id);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+  updateAutocomplete();
+  renderLists();
+}
+
+function badgeCls(r) {
+  if (r.startsWith('◎')) return 'badge-best';
+  if (r.startsWith('○')) return 'badge-good';
+  if (r.startsWith('△')) return 'badge-normal';
+  return 'badge-bad';
+}
+
+const ord = { '◎ とても': 1, '○ 普通': 2, '△ まあまあ': 3, '× 苦手': 4 };
+
+function buildGroupHtml(list, keyField, subField, emptyEl) {
+  const g = {};
+  list.forEach(r => {
+    if (!g[r[keyField]]) g[r[keyField]] = [];
+    g[r[keyField]].push(r);
+  });
+  const keys = Object.keys(g).sort();
+  if (!keys.length) {
+    emptyEl.innerHTML = '<div class="empty-msg">該当する記録がありません</div>';
+    return;
+  }
+  emptyEl.innerHTML = keys.map(k => {
+    const rows = g[k].sort((a, b) => ord[a.rating] - ord[b.rating] || a.part.localeCompare(b.part));
+    const itemsHtml = rows.map(r => {
+      const pClass = r.part === '3部' ? 'p3' : '';
+      const noteHtml = r.note ? '<div class="record-sub">' + esc(r.note) + '</div>' : '';
+      return '<div class="record-item">' +
+        '<div class="record-main">' +
+          '<div class="record-title"><span class="part-tag ' + pClass + '">' + esc(r.part) + '</span><span>' + esc(r[subField]) + '</span></div>' +
+          noteHtml +
+        '</div>' +
+        '<span class="badge ' + badgeCls(r.rating) + '">' + r.rating + '</span>' +
+        '<button type="button" class="del-btn" onclick="deleteRecord(' + r.id + ')">×</button>' +
+      '</div>';
+    }).join('');
+    return '<div class="group-card"><div class="group-header"><span>' + esc(k) + '</span><span style="color:var(--muted);font-size:.8rem">' + rows.length + '件</span></div>' + itemsHtml + '</div>';
+  }).join('');
+}
+
+function renderLists() {
+  const qc = document.getElementById('searchChar').value.trim().toLowerCase();
+  const pc = document.getElementById('filterCharPart').value;
+  const fc = document.getElementById('filterCharRating').value;
+  const listC = records.filter(r => (!qc || r.char.toLowerCase().includes(qc)) && (!pc || r.part === pc) && (!fc || r.rating === fc));
+  buildGroupHtml(listC, 'char', 'item', document.getElementById('listByChar'));
+
+  const qi = document.getElementById('searchItem').value.trim().toLowerCase();
+  const pi = document.getElementById('filterItemPart').value;
+  const fi = document.getElementById('filterItemRating').value;
+  const listI = records.filter(r => (!qi || r.item.toLowerCase().includes(qi)) && (!pi || r.part === pi) && (!fi || r.rating === fi));
+  buildGroupHtml(listI, 'item', 'char', document.getElementById('listByItem'));
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'fe_gift_backup_' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click();
+}
+
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (Array.isArray(data)) {
+        records = data;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        updateAutocomplete();
+        renderLists();
+        showToast('データを復元しました');
+      }
+    } catch (err) {
+      alert('読み込みに失敗しました');
+    }
+  };
+  reader.readAsText(file);
+}
+
+updateAutocomplete();
+</script>
+</body>
+</html>
