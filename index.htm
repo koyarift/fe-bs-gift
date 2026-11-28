@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#1e293b">
 <title>FE万紫千紅 贈り物メモ</title>
@@ -381,7 +382,7 @@ function buildGroupHtml(list, keyField, subField, emptyEl) {
     let headerLeft = '<span>' + esc(k) + '</span>';
     if (keyField === 'char') {
       const url = getAutoIconUrl(k);
-      const iconHtml = url ? '<img class="char-icon" src="' + url + '" onerror="this.style.display=\'none\'">' : '';
+      const iconHtml = url ? '<img class="char-icon" referrerpolicy="no-referrer" src="' + url + '" onerror="this.style.display=\'none\'">' : '';
       headerLeft = '<div class="char-header-left">' + iconHtml + '<span>' + esc(k) + '</span></div>';
     }
     const itemsHtml = rows.map(r => {
