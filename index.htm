@@ -72,6 +72,17 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
 .todo-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; background: #0f172a; border: 1px solid var(--border); border-radius: 8px; font-size: .85rem; cursor: pointer; text-align: left; color: var(--text); }
 .todo-item:active { border-color: #fbbf24; }
 .todo-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.jump-link { cursor: pointer; text-decoration: underline dotted #64748b; text-underline-offset: 3px; }
+.jump-link:active { color: #fbbf24; }
+.input-wrap { position: relative; display: flex; align-items: center; }
+.input-wrap input { padding-right: 32px; }
+.clear-btn {
+  position: absolute; right: 6px; background: none; border: none;
+  color: var(--muted); font-size: 1.1rem; padding: 4px 6px; cursor: pointer;
+}
+.clear-btn:active { color: #fff; }
+.filter-bar .input-wrap { flex: 2; min-width: 130px; }
+
 </style>
 </head>
 <body>
@@ -98,11 +109,19 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
       </div>
 
       <label>キャラクター名</label>
-      <input type="text" id="inputChar" list="charList" placeholder="キャラ名を入力">
+            <div class="input-wrap">
+        <input type="text" id="inputChar" list="charList" placeholder="キャラ名を入力">
+        <button type="button" class="clear-btn" onclick="clearField('inputChar')">×</button>
+      </div>
+
       <datalist id="charList"></datalist>
 
       <label>贈り物名</label>
-      <input type="text" id="inputItem" list="itemList" placeholder="贈り物名を入力">
+            <div class="input-wrap">
+        <input type="text" id="inputItem" list="itemList" placeholder="贈り物名を入力">
+        <button type="button" class="clear-btn" onclick="clearField('inputItem')">×</button>
+      </div>
+
       <datalist id="itemList"></datalist>
       <label>反応</label>
       <div class="rating-grid">
@@ -129,7 +148,11 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
 
   <div id="panel-byChar" class="panel">
     <div class="filter-bar">
-            <input type="text" id="searchChar" list="charList" placeholder="キャラ名で検索..." oninput="renderLists()">
+                  <div class="input-wrap">
+        <input type="text" id="searchChar" list="charList" placeholder="キャラ名で検索..." oninput="renderLists()">
+        <button type="button" class="clear-btn" onclick="clearField('searchChar', true)">×</button>
+      </div>
+
 
       <select id="filterCharPart" onchange="renderLists()">
         <option value="">全部</option>
@@ -149,7 +172,11 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
 
   <div id="panel-byItem" class="panel">
     <div class="filter-bar">
-            <input type="text" id="searchItem" list="itemList" placeholder="贈り物名で検索..." oninput="renderLists()">
+                  <div class="input-wrap">
+        <input type="text" id="searchItem" list="itemList" placeholder="贈り物名で検索..." oninput="renderLists()">
+        <button type="button" class="clear-btn" onclick="clearField('searchItem', true)">×</button>
+      </div>
+
 
       <select id="filterItemPart" onchange="renderLists()">
         <option value="">全部</option>
@@ -199,6 +226,12 @@ function selectRating(val, btn) {
   btn.classList.add('selected');
 }
 
+function clearField(id, isSearch) {
+  document.getElementById(id).value = '';
+  if (isSearch) renderLists();
+}
+
+  
 function switchTab(tabName, el) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -209,6 +242,23 @@ function switchTab(tabName, el) {
   }
 }
 
+function jumpSearch(targetTab, keyword) {
+  const tabBtns = document.querySelectorAll('.tab');
+  if (targetTab === 'byItem') {
+    document.getElementById('searchItem').value = keyword;
+    document.getElementById('filterItemPart').value = '';
+    document.getElementById('filterItemRating').value = '';
+    switchTab('byItem', tabBtns.item(2));
+  } else {
+    document.getElementById('searchChar').value = keyword;
+    document.getElementById('filterCharPart').value = '';
+    document.getElementById('filterCharRating').value = '';
+    switchTab('byChar', tabBtns.item(1));
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+  
 function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
@@ -279,14 +329,16 @@ function buildGroupHtml(list, keyField, subField, emptyEl) {
     emptyEl.innerHTML = '<div class="empty-msg">該当する記録がありません</div>';
     return;
   }
+  const nextTab = subField === 'item' ? 'byItem' : 'byChar';
   emptyEl.innerHTML = keys.map(k => {
     const rows = g[k].sort((a, b) => ord[a.rating] - ord[b.rating] || a.part.localeCompare(b.part));
     const itemsHtml = rows.map(r => {
       const pClass = r.part === '3部' ? 'p3' : '';
       const noteHtml = r.note ? '<div class="record-sub">' + esc(r.note) + '</div>' : '';
+      const safeSub = esc(r[subField]).replace(/'/g, "\\'");
       return '<div class="record-item">' +
         '<div class="record-main">' +
-          '<div class="record-title"><span class="part-tag ' + pClass + '">' + esc(r.part) + '</span><span>' + esc(r[subField]) + '</span></div>' +
+          '<div class="record-title"><span class="part-tag ' + pClass + '">' + esc(r.part) + '</span><span class="jump-link" onclick="jumpSearch(\'' + nextTab + '\', \'' + safeSub + '\')">' + esc(r[subField]) + '</span></div>' +
           noteHtml +
         '</div>' +
         '<span class="badge ' + badgeCls(r.rating) + '">' + r.rating + '</span>' +
@@ -296,6 +348,7 @@ function buildGroupHtml(list, keyField, subField, emptyEl) {
     return '<div class="group-card"><div class="group-header"><span>' + esc(k) + '</span><span style="color:var(--muted);font-size:.8rem">' + rows.length + '件</span></div>' + itemsHtml + '</div>';
   }).join('');
 }
+
 
 function renderLists() {
   const qc = document.getElementById('searchChar').value.trim().toLowerCase();
