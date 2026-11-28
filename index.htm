@@ -2,7 +2,6 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#1e293b">
 <title>FE万紫千紅 贈り物メモ</title>
@@ -62,7 +61,7 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
 .group-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 12px; overflow: hidden; }
 .group-header { padding: 10px 14px; background: rgba(255,255,255,.03); font-weight: 700; font-size: .95rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
 .char-header-left { display: flex; align-items: center; gap: 10px; }
-.char-icon { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: top center; border: 1px solid #475569; background: #0f172a; flex-shrink: 0; }
+.char-icon { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; object-position: top center; border: 1px solid #475569; background: #0f172a; flex-shrink: 0; }
 .record-item { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 .record-item:last-child { border-bottom: none; }
 .record-main { flex: 1; }
@@ -222,12 +221,19 @@ const WARRIORS = [
 const OTHERS = ['フォトナ','ソレル','カーラ','マーズ','アウロラ','マリア','アンナ','ラクシャ導師','ソティス'];
 
 function getAutoIconUrl(name) {
-  if (MAIN_MAP[name]) return IMG_BASE + MAIN_MAP[name];
-  const wIdx = WARRIORS.indexOf(name);
-  if (wIdx >= 0) return IMG_BASE + 'warrior/select/btn_' + (wIdx + 1) + '.webp';
-  const oIdx = OTHERS.indexOf(name);
-  if (oIdx >= 0) return IMG_BASE + 'other/select/btn_' + (oIdx + 1) + '.webp';
-  return '';
+  let path = '';
+  if (MAIN_MAP[name]) path = MAIN_MAP[name];
+  else {
+    const wIdx = WARRIORS.indexOf(name);
+    if (wIdx >= 0) path = 'warrior/select/btn_' + (wIdx + 1) + '.webp';
+    else {
+      const oIdx = OTHERS.indexOf(name);
+      if (oIdx >= 0) path = 'other/select/btn_' + (oIdx + 1) + '.webp';
+    }
+  }
+  if (!path) return '';
+  const rawUrl = IMG_BASE + path;
+  return 'https://wsrv.nl' + encodeURIComponent(rawUrl) + '&w=100&output=webp';
 }
 
 function selectPart(part, btn) {
@@ -382,7 +388,7 @@ function buildGroupHtml(list, keyField, subField, emptyEl) {
     let headerLeft = '<span>' + esc(k) + '</span>';
     if (keyField === 'char') {
       const url = getAutoIconUrl(k);
-      const iconHtml = url ? '<img class="char-icon" referrerpolicy="no-referrer" src="' + url + '" onerror="this.style.display=\'none\'">' : '';
+      const iconHtml = url ? '<img class="char-icon" src="' + url + '" onerror="this.style.display=\'none\'">' : '';
       headerLeft = '<div class="char-header-left">' + iconHtml + '<span>' + esc(k) + '</span></div>';
     }
     const itemsHtml = rows.map(r => {
