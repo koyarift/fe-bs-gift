@@ -199,7 +199,7 @@ function setOcrTarget(target) {
 }
 
 async function runOCR(e) {
-  const file = e.target.files[0];
+  const file = e.target.files.item(0);
   if (!file) return;
   const box = document.getElementById('ocrBox');
   const status = document.getElementById('ocrStatus');
@@ -431,7 +431,7 @@ function exportData() {
 }
 
 function importData(e) {
-  const file = e.target.files[0];
+  const file = e.target.files.item(0);
   if (!file) return;
   const reader = new FileReader();
   reader.onload = ev => {
