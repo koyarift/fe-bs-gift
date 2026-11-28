@@ -129,7 +129,8 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
 
   <div id="panel-byChar" class="panel">
     <div class="filter-bar">
-      <input type="text" id="searchChar" placeholder="キャラ名で検索..." oninput="renderLists()">
+            <input type="text" id="searchChar" list="charList" placeholder="キャラ名で検索..." oninput="renderLists()">
+
       <select id="filterCharPart" onchange="renderLists()">
         <option value="">全部</option>
         <option value="1部">1部</option>
@@ -148,7 +149,8 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
 
   <div id="panel-byItem" class="panel">
     <div class="filter-bar">
-      <input type="text" id="searchItem" placeholder="贈り物名で検索..." oninput="renderLists()">
+            <input type="text" id="searchItem" list="itemList" placeholder="贈り物名で検索..." oninput="renderLists()">
+
       <select id="filterItemPart" onchange="renderLists()">
         <option value="">全部</option>
         <option value="1部">1部</option>
@@ -187,7 +189,9 @@ function selectPart(part, btn) {
   selectedPart = part;
   document.querySelectorAll('.part-btn').forEach(b => b.classList.remove('selected'));
   btn.classList.add('selected');
+  renderTodo();
 }
+
 
 function selectRating(val, btn) {
   selectedRating = val;
@@ -350,13 +354,11 @@ function renderTodo() {
 
   const doneSet = new Set(records.map(r => r.part + '|' + r.char + '|' + r.item));
   const missing = [];
-  ['1部', '3部'].forEach(part => {
-    chars.forEach(c => {
-      items.forEach(i => {
-        if (!doneSet.has(part + '|' + c + '|' + i)) {
-          missing.push({ part: part, char: c, item: i });
-        }
-      });
+  chars.forEach(c => {
+    items.forEach(i => {
+      if (!doneSet.has(selectedPart + '|' + c + '|' + i)) {
+        missing.push({ part: selectedPart, char: c, item: i });
+      }
     });
   });
 
@@ -366,9 +368,8 @@ function renderTodo() {
   }
 
   area.style.display = 'block';
-  titleEl.textContent = '🔍 未調査の組み合わせ（残り' + missing.length + '件から抜粋）';
+  titleEl.textContent = '🔍 ' + selectedPart + 'の未調査（残り' + missing.length + '件から抜粋）';
 
-  // シャッフルして最大8件だけ表示
   for (let i = missing.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [missing[i], missing[j]] = [missing[j], missing[i]];
@@ -383,8 +384,6 @@ function renderTodo() {
     const pClass = m.part === '3部' ? 'p3' : '';
     btn.innerHTML = '<div class="todo-left"><span class="part-tag ' + pClass + '">' + esc(m.part) + '</span><span>' + esc(m.char) + '</span><span style="color:var(--muted)">×</span><span>' + esc(m.item) + '</span></div><span style="color:#fbbf24;font-size:.75rem">入力 ＞</span>';
     btn.onclick = () => {
-      const partBtns = document.querySelectorAll('.part-btn');
-      selectPart(m.part, m.part === '1部' ? partBtns : partBtns);
       document.getElementById('inputChar').value = m.char;
       document.getElementById('inputItem').value = m.item;
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -393,6 +392,7 @@ function renderTodo() {
     listEl.appendChild(btn);
   });
 }
+
 
 updateAutocomplete();
 </script>
