@@ -216,27 +216,38 @@ async function runOCR(e) {
   status.textContent = '画像を解析中...';
 
   try {
-    const imgUrl = URL.createObjectURL(file);
-    imgEl.src = imgUrl;
+    if (!('TextDetector' in window)) {
+      status.textContent = 'このブラウザでは自動枠表示が使えません。';
+      return;
+    }
+
+    // スマホ撮影の回転ズレを防ぐためcreateImageBitmapで正立画像化
+    const bmp = await createImageBitmap(file);
+    const canvas = document.createElement('canvas');
+    canvas.width = bmp.width;
+    canvas.height = bmp.height;
+    canvas.getContext('2d').drawImage(bmp, 0, 0);
+
+    imgEl.src = canvas.toDataURL('image/jpeg', 0.85);
     await new Promise(r => imgEl.onload = r);
 
-    if (!('TextDetector' in window)) {
-      status.innerHTML = '※このブラウザでは自動枠表示が使えません。<br>Chromeのアドレスバーに <b>chrome://flags/#enable-experimental-web-platform-features</b> を開いて「Enabled」にすると使えるようになります。';
-      return;
-    }
-
     const detector = new TextDetector();
-    const blocks = await detector.detect(imgEl);
-    const w = imgEl.naturalWidth;
-    const h = imgEl.naturalHeight;
+    const blocks = await detector.detect(canvas);
+    const w = canvas.width;
+    const h = canvas.height;
 
-    const validBlocks = blocks.filter(b => b.rawValue && b.rawValue.replace(/\s+/g, '').length >= 2);
+    // 記号だけの誤認識や1文字だけのゴミを除外
+    const validBlocks = blocks.filter(b => {
+      const txt = (b.rawValue || '').replace(/[\s\-\.\,\|\_\=\+\*\/\\]+/g, '');
+      return txt.length >= 2;
+    });
+
     if (!validBlocks.length) {
-      status.textContent = '文字が見つかりませんでした。もう少し近づけて撮ってください。';
+      status.textContent = '文字が見つかりませんでした。文字に近づけて撮ってください。';
       return;
     }
 
-    status.textContent = '写真の水色枠をタップすると入力欄に入ります：';
+    status.textContent = '正しく読めている枠をタップしてください：';
     controls.style.display = 'block';
 
     validBlocks.forEach(block => {
@@ -248,7 +259,13 @@ async function runOCR(e) {
       div.style.top = (boxRect.y / h * 100) + '%';
       div.style.width = (boxRect.width / w * 100) + '%';
       div.style.height = (boxRect.height / h * 100) + '%';
-      div.title = cleanText;
+      // 枠の中に認識結果を小さく表示して誤認識を見分けやすくする
+      div.style.color = '#fff';
+      div.style.fontSize = '10px';
+      div.style.textShadow = '0 0 3px #000';
+      div.style.overflow = 'hidden';
+      div.textContent = cleanText;
+
       div.onclick = () => {
         div.classList.add('picked');
         applyOcrText(cleanText);
@@ -260,6 +277,7 @@ async function runOCR(e) {
   }
   e.target.value = '';
 }
+
 
 
 function applyOcrText(text) {
