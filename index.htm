@@ -31,8 +31,6 @@ header h1 { font-size: 1.05rem; color: #fbbf24; }
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
 label { display: block; font-size: .8rem; color: var(--muted); margin: 12px 0 6px; }
 label:first-child { margin-top: 0; }
-.btn-lens { width: 100%; padding: 10px; margin-bottom: 14px; border: 1px solid #3b82f6; border-radius: 8px; background: rgba(37,99,235,.2); color: #93c5fd; font-size: .9rem; font-weight: 700; cursor: pointer; display: block; text-align: center; text-decoration: none; }
-.btn-lens:active { background: #2563eb; color: #fff; }
 input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 1rem; }
 .part-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .part-btn { padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--muted); font-size: .9rem; font-weight: 700; cursor: pointer; }
@@ -85,9 +83,6 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
 <div class="container">
   <div id="panel-add" class="panel active">
     <div class="card">
-            <a class="btn-lens" href="https://google.com" target="_blank" rel="noopener">🔍 Googleレンズを開く（別タブ）</a>
-
-
       <label>時期（部）</label>
       <div class="part-grid">
         <button type="button" class="part-btn selected" onclick="selectPart('1部', this)">1部</button>
