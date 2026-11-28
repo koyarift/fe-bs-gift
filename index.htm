@@ -31,6 +31,8 @@ header h1 { font-size: 1.05rem; color: #fbbf24; }
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
 label { display: block; font-size: .8rem; color: var(--muted); margin: 12px 0 6px; }
 label:first-child { margin-top: 0; }
+.btn-lens { width: 100%; padding: 10px; margin-bottom: 14px; border: 1px solid #3b82f6; border-radius: 8px; background: rgba(37,99,235,.2); color: #93c5fd; font-size: .9rem; font-weight: 700; cursor: pointer; display: block; text-align: center; text-decoration: none; }
+.btn-lens:active { background: #2563eb; color: #fff; }
 input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 1rem; }
 .part-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .part-btn { padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--muted); font-size: .9rem; font-weight: 700; cursor: pointer; }
@@ -42,16 +44,6 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
 .rating-btn.selected[data-val="△ まあまあ"] { background: var(--normal); border-color: var(--normal); color: #fff; }
 .rating-btn.selected[data-val="× 苦手"] { background: var(--bad); border-color: var(--bad); color: #fff; }
 .btn-primary { width: 100%; padding: 12px; margin-top: 18px; border: none; border-radius: 8px; background: var(--accent); color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer; }
-.btn-cam { width: 100%; padding: 10px; margin-bottom: 12px; border: 1px dashed #3b82f6; border-radius: 8px; background: rgba(37,99,235,.15); color: #93c5fd; font-size: .9rem; font-weight: 700; cursor: pointer; }
-.ocr-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 12px; display: none; }
-.ocr-status { font-size: .8rem; color: #fbbf24; margin-bottom: 8px; }
-.ocr-mode { display: flex; gap: 6px; margin-bottom: 8px; font-size: .78rem; }
-.ocr-mode button { flex: 1; padding: 6px; border-radius: 6px; border: 1px solid var(--border); background: #1e293b; color: var(--muted); cursor: pointer; }
-.ocr-mode button.active { background: #0284c7; color: #fff; border-color: #38bdf8; font-weight: 700; }
-.img-wrap { position: relative; width: 100%; margin-top: 8px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
-.img-wrap img { width: 100%; display: block; }
-.word-box { position: absolute; border: 2px solid #38bdf8; background: rgba(56, 189, 248, 0.25); cursor: pointer; border-radius: 4px; }
-.word-box.picked { border-color: #fbbf24; background: rgba(251, 191, 36, 0.45); }
 .filter-bar { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
 .filter-bar input { flex: 2; min-width: 130px; font-size: .9rem; padding: 8px 10px; }
 .filter-bar select { flex: 1; min-width: 95px; font-size: .85rem; padding: 8px 6px; }
@@ -93,22 +85,8 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
 <div class="container">
   <div id="panel-add" class="panel active">
     <div class="card">
-      <button type="button" class="btn-cam" onclick="document.getElementById('camInput').click()">📷 カメラ・画像から文字を読み取る</button>
-      <input type="file" id="camInput" accept="image/*" capture="environment" style="display:none" onchange="runOCR(event)">
+      <a class="btn-lens" href="intent://://google.com">🔍 Googleレンズを起動して文字をコピー</a>
 
-      <div id="ocrBox" class="ocr-box">
-        <div id="ocrStatus" class="ocr-status">解析中...</div>
-        <div id="ocrControls" style="display:none">
-          <div class="ocr-mode">
-            <button type="button" id="targetCharBtn" class="active" onclick="setOcrTarget('char')">① タップで「キャラ名」へ</button>
-            <button type="button" id="targetItemBtn" onclick="setOcrTarget('item')">② タップで「贈り物名」へ</button>
-          </div>
-          <div id="imgWrap" class="img-wrap">
-            <img id="previewImg" src="">
-            <div id="wordOverlay"></div>
-          </div>
-        </div>
-      </div>
       <label>時期（部）</label>
       <div class="part-grid">
         <button type="button" class="part-btn selected" onclick="selectPart('1部', this)">1部</button>
@@ -122,7 +100,6 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
       <label>贈り物名</label>
       <input type="text" id="inputItem" list="itemList" placeholder="贈り物名を入力">
       <datalist id="itemList"></datalist>
-
       <label>反応</label>
       <div class="rating-grid">
         <button type="button" class="rating-btn selected" data-val="◎ とても" onclick="selectRating('◎ とても', this)">◎ とても</button>
@@ -193,103 +170,6 @@ const STORAGE_KEY = 'fe_gift_records_v2';
 let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
 let selectedPart = '1部';
 let selectedRating = '◎ とても';
-let ocrTarget = 'char';
-
-function setOcrTarget(target) {
-  ocrTarget = target;
-  document.getElementById('targetCharBtn').classList.toggle('active', target === 'char');
-  document.getElementById('targetItemBtn').classList.toggle('active', target === 'item');
-}
-
-async function runOCR(e) {
-  const file = e.target.files.item(0);
-  if (!file) return;
-  const box = document.getElementById('ocrBox');
-  const status = document.getElementById('ocrStatus');
-  const controls = document.getElementById('ocrControls');
-  const imgEl = document.getElementById('previewImg');
-  const overlay = document.getElementById('wordOverlay');
-
-  box.style.display = 'block';
-  controls.style.display = 'none';
-  overlay.innerHTML = '';
-  status.textContent = '画像を解析中...';
-
-  try {
-    if (!('TextDetector' in window)) {
-      status.textContent = 'このブラウザでは自動枠表示が使えません。';
-      return;
-    }
-
-    // スマホ撮影の回転ズレを防ぐためcreateImageBitmapで正立画像化
-    const bmp = await createImageBitmap(file);
-    const canvas = document.createElement('canvas');
-    canvas.width = bmp.width;
-    canvas.height = bmp.height;
-    canvas.getContext('2d').drawImage(bmp, 0, 0);
-
-    imgEl.src = canvas.toDataURL('image/jpeg', 0.85);
-    await new Promise(r => imgEl.onload = r);
-
-    const detector = new TextDetector();
-    const blocks = await detector.detect(canvas);
-    const w = canvas.width;
-    const h = canvas.height;
-
-    // 記号だけの誤認識や1文字だけのゴミを除外
-    const validBlocks = blocks.filter(b => {
-      const txt = (b.rawValue || '').replace(/[\s\-\.\,\|\_\=\+\*\/\\]+/g, '');
-      return txt.length >= 2;
-    });
-
-    if (!validBlocks.length) {
-      status.textContent = '文字が見つかりませんでした。文字に近づけて撮ってください。';
-      return;
-    }
-
-    status.textContent = '正しく読めている枠をタップしてください：';
-    controls.style.display = 'block';
-
-    validBlocks.forEach(block => {
-      const cleanText = block.rawValue.replace(/\s+/g, '').trim();
-      const boxRect = block.boundingBox;
-      const div = document.createElement('div');
-      div.className = 'word-box';
-      div.style.left = (boxRect.x / w * 100) + '%';
-      div.style.top = (boxRect.y / h * 100) + '%';
-      div.style.width = (boxRect.width / w * 100) + '%';
-      div.style.height = (boxRect.height / h * 100) + '%';
-      // 枠の中に認識結果を小さく表示して誤認識を見分けやすくする
-      div.style.color = '#fff';
-      div.style.fontSize = '10px';
-      div.style.textShadow = '0 0 3px #000';
-      div.style.overflow = 'hidden';
-      div.textContent = cleanText;
-
-      div.onclick = () => {
-        div.classList.add('picked');
-        applyOcrText(cleanText);
-      };
-      overlay.appendChild(div);
-    });
-  } catch (err) {
-    status.textContent = '読み取りエラー: ' + err.message;
-  }
-  e.target.value = '';
-}
-
-
-
-function applyOcrText(text) {
-  if (ocrTarget === 'char') {
-    document.getElementById('inputChar').value = text;
-    setOcrTarget('item');
-    showToast('キャラ名に入力しました');
-  } else {
-    document.getElementById('inputItem').value = text;
-    showToast('贈り物名に入力しました');
-  }
-}
 
 function selectPart(part, btn) {
   selectedPart = part;
