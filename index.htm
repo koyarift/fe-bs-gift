@@ -454,6 +454,7 @@ function importData(e) {
   reader.readAsText(file);
 }
 
+document.getElementById('verBadge').textContent = document.querySelector('meta[name="app-version"]').content;
 updateAutocomplete();
 </script>
 </body>
