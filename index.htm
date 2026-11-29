@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#1e293b">
 <title>FE万紫千紅 贈り物メモ</title>
-<meta name="app-version" content="v1.4">
+<meta name="app-version" content="v1.5">
 <style>
 :root {
   --bg: #0f172a;
@@ -101,6 +101,34 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
 .empty-msg { text-align: center; color: var(--muted); padding: 32px 16px; font-size: .9rem; }
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #10b981; color: #fff; padding: 10px 20px; border-radius: 999px; font-size: .85rem; font-weight: 700; opacity: 0; transition: opacity .25s; pointer-events: none; }
 .toast.show { opacity: 1; }
+.chip-pool { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.pool-chip {
+  padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: #0f172a; color: var(--text); font-size: .8rem; cursor: pointer;
+}
+.pool-chip.selected { background: #1e3a8a; border-color: #3b82f6; color: #93c5fd; font-weight: 700; }
+.opt-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; background: #0f172a; border: 1px solid var(--border);
+  border-radius: 8px; margin-bottom: 6px;
+}
+.opt-row-left { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; font-size: .9rem; font-weight: 600; }
+.prio-btn {
+  padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border);
+  background: #1e293b; color: var(--muted); font-size: .78rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.prio-btn.high { background: rgba(251, 191, 36, .2); border-color: #fbbf24; color: #fbbf24; }
+.qty-box { display: flex; align-items: center; gap: 6px; }
+.qty-btn {
+  width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border);
+  background: #1e293b; color: var(--text); font-size: 1rem; font-weight: 700; cursor: pointer;
+}
+.qty-val { min-width: 20px; text-align: center; font-weight: 700; font-size: .9rem; }
+.res-card {
+  background: #0f172a; border: 1px solid #334155; border-radius: 8px;
+  padding: 10px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+}
+.badge-unknown { background: rgba(56, 189, 248, .15); color: #38bdf8; border: 1px solid #0284c7; }
 </style>
 </head>
 <body>
@@ -114,11 +142,13 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
 </header>
 
 <div class="tabs">
-  <div class="tab active" onclick="switchTab('add', this)">＋ 記録する</div>
+  <div class="tab active" onclick="switchTab('add', this)">＋ 記録</div>
+  <div class="tab" onclick="switchTab('opt', this)">🎯 最適配分</div>
   <div class="tab" onclick="switchTab('byChar', this)">キャラ別</div>
   <div class="tab" onclick="switchTab('byItem', this)">贈り物別</div>
-  <div class="tab" onclick="switchTab('data', this)">バックアップ</div>
+  <div class="tab" onclick="switchTab('data', this)">保存</div>
 </div>
+
 
 <div class="container">
   <div id="panel-add" class="panel active">
@@ -208,6 +238,41 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
     </div>
     <div id="listByItem"></div>
   </div>
+    <div id="panel-opt" class="panel">
+    <div class="card">
+      <label>① 対象時期（部）</label>
+      <div class="part-grid">
+        <button type="button" class="part-btn opt-part selected" onclick="selectOptPart('1部', this)">1部</button>
+        <button type="button" class="part-btn opt-part" onclick="selectOptPart('3部', this)">3部</button>
+      </div>
+
+      <label>② 贈りたいキャラを選択（タップで追加・解除）</label>
+      <div id="optCharPool" class="chip-pool"></div>
+      <div id="optSelectedChars"></div>
+
+      <label>③ 所持している贈り物を選択（タップで追加）</label>
+      <div id="optItemPool" class="chip-pool"></div>
+      <div id="optSelectedItems"></div>
+
+      <button type="button" class="btn-primary" onclick="calcOptimal()">🎯 最適解を計算する</button>
+    </div>
+
+    <div id="optResultArea" style="display:none">
+      <div class="card">
+        <div class="todo-header">
+          <span class="todo-title">✨ おすすめの渡し方（最適配分）</span>
+        </div>
+        <div id="optResultList"></div>
+      </div>
+
+      <div id="optMissingCard" class="card" style="display:none">
+        <div class="todo-header">
+          <span class="todo-title" style="color:#f472b6">❓ 選択中の組み合わせで不足しているデータ</span>
+        </div>
+        <div id="optMissingList" class="todo-list"></div>
+      </div>
+    </div>
+  </div>
 
   <div id="panel-data" class="panel">
     <div class="card">
@@ -279,23 +344,270 @@ function switchTab(tabName, el) {
   document.getElementById('panel-' + tabName).classList.add('active');
   if (tabName === 'byChar' || tabName === 'byItem') {
     renderLists();
+  } else if (tabName === 'opt') {
+    renderOptUI();
   }
 }
+
+const OPT_KEY = 'fe_opt_state_v1';
+let optState = JSON.parse(localStorage.getItem(OPT_KEY) || '{"part":"1部","chars":{},"items":{}}');
+
+function saveOptState() {
+  localStorage.setItem(OPT_KEY, JSON.stringify(optState));
+}
+
+function selectOptPart(part, btn) {
+  optState.part = part;
+  document.querySelectorAll('.opt-part').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  saveOptState();
+}
+
+function toggleOptChar(name) {
+  if (optState.chars[name]) {
+    delete optState.chars[name];
+  } else {
+    optState.chars[name] = 'normal';
+  }
+  saveOptState();
+  renderOptUI();
+}
+
+function toggleCharPrio(name) {
+  optState.chars[name] = optState.chars[name] === 'high' ? 'normal' : 'high';
+  saveOptState();
+  renderOptUI();
+}
+
+function toggleOptItem(name) {
+  if (optState.items[name]) {
+    delete optState.items[name];
+  } else {
+    optState.items[name] = 1;
+  }
+  saveOptState();
+  renderOptUI();
+}
+
+function changeOptQty(name, delta) {
+  const next = (optState.items[name] || 0) + delta;
+  if (next <= 0) {
+    delete optState.items[name];
+  } else {
+    optState.items[name] = next;
+  }
+  saveOptState();
+  renderOptUI();
+}
+
+function renderOptUI() {
+  document.querySelectorAll('.opt-part').forEach(b => {
+    b.classList.toggle('selected', b.textContent === optState.part);
+  });
+
+  const allChars = [...new Set(records.map(r => r.char))].sort();
+  const allItems = [...new Set(records.map(r => r.item))].sort();
+
+  const cPool = document.getElementById('optCharPool');
+  cPool.innerHTML = allChars.length ? '' : '<span style="font-size:.8rem;color:var(--muted)">先に記録タブでキャラを登録してください</span>';
+  allChars.forEach(c => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pool-chip' + (optState.chars[c] ? ' selected' : '');
+    btn.textContent = c;
+    btn.onclick = () => toggleOptChar(c);
+    cPool.appendChild(btn);
+  });
+
+  const cSel = document.getElementById('optSelectedChars');
+  cSel.innerHTML = '';
+  Object.keys(optState.chars).forEach(c => {
+    const isHigh = optState.chars[c] === 'high';
+    const row = document.createElement('div');
+    row.className = 'opt-row';
+    row.innerHTML = '<div class="opt-row-left">' + renderCharIcon(c) + '<span>' + esc(c) + '</span></div>' +
+      '<button type="button" class="prio-btn' + (isHigh ? ' high' : '') + '" onclick="toggleCharPrio(\'' + esc(c) + '\')">' + (isHigh ? '★ 優先' : '通常') + '</button>' +
+      '<button type="button" class="del-btn" onclick="toggleOptChar(\'' + esc(c) + '\')">×</button>';
+    cSel.appendChild(row);
+  });
+
+  const iPool = document.getElementById('optItemPool');
+  iPool.innerHTML = allItems.length ? '' : '<span style="font-size:.8rem;color:var(--muted)">先に記録タブで贈り物を登録してください</span>';
+  allItems.forEach(i => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pool-chip' + (optState.items[i] ? ' selected' : '');
+    btn.textContent = i;
+    btn.onclick = () => toggleOptItem(i);
+    iPool.appendChild(btn);
+  });
+
+  const iSel = document.getElementById('optSelectedItems');
+  iSel.innerHTML = '';
+  Object.keys(optState.items).forEach(i => {
+    const qty = optState.items[i];
+    const row = document.createElement('div');
+    row.className = 'opt-row';
+    row.innerHTML = '<div class="opt-row-left"><span>' + esc(i) + '</span></div>' +
+      '<div class="qty-box">' +
+        '<button type="button" class="qty-btn" onclick="changeOptQty(\'' + esc(i) + '\', -1)">−</button>' +
+        '<span class="qty-val">' + qty + '</span>' +
+        '<button type="button" class="qty-btn" onclick="changeOptQty(\'' + esc(i) + '\', 1)">＋</button>' +
+      '</div>';
+    iSel.appendChild(row);
+  });
+}
+function calcOptimal() {
+  const targetChars = Object.keys(optState.chars);
+  const itemEntries = Object.entries(optState.items);
+  if (!targetChars.length || !itemEntries.length) {
+    alert('贈りたいキャラと所持している贈り物を1つ以上選んでください');
+    return;
+  }
+
+  // 選択中の「部」の記録をマップ化
+  const ratingMap = {};
+  records.filter(r => r.part === optState.part).forEach(r => {
+    ratingMap[r.char + '|' + r.item] = r.rating;
+  });
+
+  // 不足しているデータ（選択中のキャラ × 選択中のアイテム）を抽出
+  const missingPairs = [];
+  targetChars.forEach(c => {
+    itemEntries.forEach(([item]) => {
+      if (!ratingMap[c + '|' + item]) {
+        missingPairs.push({ char: c, item: item });
+      }
+    });
+  });
+
+  // 所持アイテムを1個ずつのスロットに展開
+  const itemSlots = [];
+  itemEntries.forEach(([item, qty]) => {
+    for (let k = 0; k < qty; k++) itemSlots.push(item);
+  });
+
+  // 反応のスコア定義（未調査は「△ まあまあ」と「× 苦手」の間の扱い）
+  const baseScore = { '◎ とても': 100, '○ 普通': 40, '△ まあまあ': 15, '× 苦手': 1 };
+
+  function getPairScore(char, item) {
+    const r = ratingMap[char + '|' + item];
+    const s = r ? baseScore[r] : 8;
+    const mult = optState.chars[char] === 'high' ? 3 : 1;
+    return s * mult;
+  }
+
+  // 優先キャラを先に処理する順で並べ替え
+  const orderedChars = [...targetChars].sort((a, b) => {
+    return (optState.chars[b] === 'high' ? 1 : 0) - (optState.chars[a] === 'high' ? 1 : 0);
+  });
+
+  let bestScore = -1;
+  let bestAssign = [];
+  const used = new Array(itemSlots.length).fill(false);
+  const current = [];
+
+  // 全体の合計満足度が最大になる組み合わせを探索
+  function dfs(idx, accScore) {
+    if (idx === orderedChars.length) {
+      if (accScore > bestScore) {
+        bestScore = accScore;
+        bestAssign = [...current];
+      }
+      return;
+    }
+    const char = orderedChars[idx];
+    const triedItems = new Set();
+
+    // 残っているアイテムから1つ選んで渡す
+    for (let s = 0; s < itemSlots.length; s++) {
+      if (used[s]) continue;
+      const item = itemSlots[s];
+      if (triedItems.has(item)) continue;
+      triedItems.add(item);
+
+      used[s] = true;
+      current.push({ char: char, item: item, rating: ratingMap[char + '|' + item] || null });
+      dfs(idx + 1, accScore + getPairScore(char, item));
+      current.pop();
+      used[s] = false;
+    }
+
+    // アイテム数がキャラ数より少ない場合の「渡さない」選択肢
+    if (itemSlots.length < orderedChars.length) {
+      current.push({ char: char, item: null, rating: null });
+      dfs(idx + 1, accScore);
+      current.pop();
+    }
+  }
+
+  dfs(0, 0);
+
+  // 結果の描画
+  const resArea = document.getElementById('optResultArea');
+  const resList = document.getElementById('optResultList');
+  resArea.style.display = 'block';
+  resList.innerHTML = '';
+
+  bestAssign.forEach(a => {
+    const isHigh = optState.chars[a.char] === 'high';
+    const prioTag = isHigh ? '<span style="color:#fbbf24;font-size:.75rem;margin-left:4px;">★優先</span>' : '';
+    const div = document.createElement('div');
+    div.className = 'res-card';
+    if (!a.item) {
+      div.innerHTML = '<div class="opt-row-left">' + renderCharIcon(a.char) + '<div><div>' + esc(a.char) + prioTag + '</div><div class="record-sub">アイテム不足のため割り当てなし</div></div></div>';
+    } else {
+      const badgeHtml = a.rating
+        ? '<span class="badge ' + badgeCls(a.rating) + '">' + a.rating + '</span>'
+        : '<span class="badge badge-unknown">❓ 未調査</span>';
+      div.innerHTML = '<div class="opt-row-left">' + renderCharIcon(a.char) + '<div><div>' + esc(a.char) + prioTag + '</div><div style="color:#fbbf24;font-size:.85rem;margin-top:2px;">🎁 ' + esc(a.item) + '</div></div></div>' + badgeHtml;
+    }
+    resList.appendChild(div);
+  });
+
+  // 不足データの描画
+  const missCard = document.getElementById('optMissingCard');
+  const missList = document.getElementById('optMissingList');
+  if (!missingPairs.length) {
+    missCard.style.display = 'none';
+  } else {
+    missCard.style.display = 'block';
+    missList.innerHTML = '';
+    missingPairs.forEach(m => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'todo-item';
+      btn.innerHTML = '<div class="todo-left">' + renderCharIcon(m.char) + '<span>' + esc(m.char) + '</span><span style="color:var(--muted)">×</span><span>' + esc(m.item) + '</span></div><span style="color:#fbbf24;font-size:.75rem">記録へ ＞</span>';
+      btn.onclick = () => {
+        const tabBtns = document.querySelectorAll('.tab');
+        selectPart(optState.part, document.querySelectorAll('.part-btn').item(optState.part === '1部' ? 0 : 1));
+        document.getElementById('inputChar').value = m.char;
+        document.getElementById('inputItem').value = m.item;
+        switchTab('add', tabBtns.item(0));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast('記録画面にセットしました');
+      };
+      missList.appendChild(btn);
+    });
+  }
+}
+
 function jumpSearch(targetTab, keyword) {
   const tabBtns = document.querySelectorAll('.tab');
   if (targetTab === 'byItem') {
     document.getElementById('searchItem').value = keyword;
     document.getElementById('filterItemPart').value = '';
     document.getElementById('filterItemRating').value = '';
-    switchTab('byItem', tabBtns.item(2));
+    switchTab('byItem', tabBtns.item(3));
   } else {
     document.getElementById('searchChar').value = keyword;
     document.getElementById('filterCharPart').value = '';
     document.getElementById('filterCharRating').value = '';
-    switchTab('byChar', tabBtns.item(1));
+    switchTab('byChar', tabBtns.item(2));
   }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
 
 function showToast(msg) {
   const t = document.getElementById('toast');
