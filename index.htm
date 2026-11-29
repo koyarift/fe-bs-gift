@@ -204,14 +204,14 @@ let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
 let selectedPart = '1部';
 let selectedRating = '◎ とても';
 
-const IMG_BASE = 'https://nintendo.com';
+const IMG_BASE = 'https://www.nintendo.com/jp/games/switch2/aacsa/assets/data/webp/character/';
 const MAIN_MAP = {
-  'イシュマール': 'main/img_chara_w1_pc.webp',
   'カイ': 'main/img_chara_w1_pc.webp',
   'ディートリヒ': 'main/img_chara_w2_pc.webp',
   'セオドラ': 'main/img_chara_w3_pc.webp',
   'レダ': 'main/img_chara_w4_pc.webp'
 };
+
 const WARRIORS = [
   'ティアラ','ピーテル','ウルタンド','ファビオ','エスメラルダ','ミカエラ','ボナパルテ','トビヤス','リリアン',
   'ライサンダー','バッカニア','シロッコ','オリンピア','ムウ','ベルトラン','ゲイツ','ダンテ','タリムーン',
@@ -221,20 +221,15 @@ const WARRIORS = [
 const OTHERS = ['フォトナ','ソレル','カーラ','マーズ','アウロラ','マリア','アンナ','ラクシャ導師','ソティス'];
 
 function getAutoIconUrl(name) {
-  let path = '';
-  if (MAIN_MAP[name]) path = MAIN_MAP[name];
-  else {
-    const wIdx = WARRIORS.indexOf(name);
-    if (wIdx >= 0) path = 'warrior/select/btn_' + (wIdx + 1) + '.webp';
-    else {
-      const oIdx = OTHERS.indexOf(name);
-      if (oIdx >= 0) path = 'other/select/btn_' + (oIdx + 1) + '.webp';
-    }
-  }
-  if (!path) return '';
-  const rawUrl = IMG_BASE + path;
-  return 'https://wsrv.nl' + encodeURIComponent(rawUrl) + '&w=100&output=webp';
+  const clean = name.trim();
+  if (MAIN_MAP[clean]) return IMG_BASE + MAIN_MAP[clean];
+  const wIdx = WARRIORS.indexOf(clean);
+  if (wIdx >= 0) return IMG_BASE + 'warrior/select/btn_' + (wIdx + 1) + '.webp';
+  const oIdx = OTHERS.indexOf(clean);
+  if (oIdx >= 0) return IMG_BASE + 'other/select/btn_' + (oIdx + 1) + '.webp';
+  return '';
 }
+
 
 function selectPart(part, btn) {
   selectedPart = part;
