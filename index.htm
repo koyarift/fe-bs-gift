@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#1e293b">
 <title>FE万紫千紅 贈り物メモ</title>
+<meta name="app-version" content="v1.3">
 <style>
 :root {
   --bg: #0f172a;
@@ -102,11 +103,10 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
 
 <header>
   <h1>FE万紫千紅 贈り物メモ</h1>
-    <div>
-    <span style="font-size:.75rem;color:#64748b;margin-right:8px;">v1.1</span>
+  <div>
+    <span id="verBadge" style="font-size:.75rem;color:#64748b;margin-right:8px;"></span>
     <span id="countBadge" style="font-size:.8rem;color:#94a3b8">0件</span>
   </div>
-
 </header>
 
 <div class="tabs">
@@ -395,26 +395,37 @@ function buildGroupHtml(list, keyField, subField, emptyEl) {
   const g = {};
   list.forEach(r => { (g[r[keyField]] = g[r[keyField]] || []).push(r); });
   const keys = Object.keys(g).sort();
-  if (!keys.length) { emptyEl.innerHTML = '<div class="empty-msg">該当する記録がありません</div>'; return; }
+  if (!keys.length) {
+    emptyEl.innerHTML = '<div class="empty-msg">該当する記録がありません</div>';
+    return;
+  }
   const nextTab = subField === 'item' ? 'byItem' : 'byChar';
   emptyEl.innerHTML = keys.map(k => {
     const rows = g[k].sort((a, b) => ord[a.rating] - ord[b.rating] || a.part.localeCompare(b.part));
     let headerLeft = '<span>' + esc(k) + '</span>';
-        if (keyField === 'char') {
+    if (keyField === 'char') {
       const url = getAutoIconUrl(k);
       const isMain = MAIN_MAP[k] ? ' main-chara' : '';
       const iconHtml = url ? '<div class="char-icon-box"><img class="char-icon' + isMain + '" src="' + url + '" onerror="this.parentElement.style.display=\'none\'"></div>' : '';
       headerLeft = '<div class="char-header-left">' + iconHtml + '<span>' + esc(k) + '</span></div>';
     }
-
     const itemsHtml = rows.map(r => {
       const pClass = r.part === '3部' ? 'p3' : '';
       const noteHtml = r.note ? '<div class="record-sub">' + esc(r.note) + '</div>' : '';
-      return '<div class="record-item"><div class="record-main"><div class="record-title"><span class="part-tag ' + pClass + '">' + esc(r.part) + '</span><span class="jump-link" onclick="jumpSearch(\'' + nextTab + '\', this.textContent)">' + esc(r[subField]) + '</span></div>' + noteHtml + '</div><span class="badge ' + badgeCls(r.rating) + '">' + r.rating + '</span><button type="button" class="del-btn" onclick="deleteRecord(' + r.id + ')">×</button></div>';
+      let subIconHtml = '';
+      if (subField === 'char') {
+        const subUrl = getAutoIconUrl(r.char);
+        const subMain = MAIN_MAP[r.char] ? ' main-chara' : '';
+        if (subUrl) {
+          subIconHtml = '<div class="char-icon-box"><img class="char-icon' + subMain + '" src="' + subUrl + '" onerror="this.parentElement.style.display=\'none\'"></div>';
+        }
+      }
+      return '<div class="record-item"><div class="record-main"><div class="record-title"><span class="part-tag ' + pClass + '">' + esc(r.part) + '</span>' + subIconHtml + '<span class="jump-link" onclick="jumpSearch(\'' + nextTab + '\', this.textContent)">' + esc(r[subField]) + '</span></div>' + noteHtml + '</div><span class="badge ' + badgeCls(r.rating) + '">' + r.rating + '</span><button type="button" class="del-btn" onclick="deleteRecord(' + r.id + ')">×</button></div>';
     }).join('');
     return '<div class="group-card"><div class="group-header">' + headerLeft + '<span style="color:var(--muted);font-size:.8rem">' + rows.length + '件</span></div>' + itemsHtml + '</div>';
   }).join('');
 }
+
 
 function renderLists() {
   const qc = document.getElementById('searchChar').value.trim().toLowerCase(), pc = document.getElementById('filterCharPart').value, fc = document.getElementById('filterCharRating').value;
