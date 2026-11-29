@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#1e293b">
 <title>FE万紫千紅 贈り物メモ</title>
-<meta name="app-version" content="v1.3">
+<meta name="app-version" content="v1.4">
 <style>
 :root {
   --bg: #0f172a;
@@ -65,6 +65,10 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
 .char-icon-box {
   width: 40px; height: 40px; border-radius: 50%; overflow: hidden;
   border: 1px solid #475569; background: #0f172a; flex-shrink: 0; position: relative;
+}
+.char-initial {
+  width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+  background: #334155; color: #e2e8f0; font-size: 1rem; font-weight: 700;
 }
 .char-icon {
   width: 100%; height: 100%; object-fit: cover;
@@ -391,6 +395,17 @@ function badgeCls(r) {
 
 const ord = { '◎ とても': 1, '○ 普通': 2, '△ まあまあ': 3, '× 苦手': 4 };
 
+function renderCharIcon(name) {
+  const url = getAutoIconUrl(name);
+  const initial = esc(name.trim().charAt(0) || '?');
+  const fallback = '<div class="char-initial">' + initial + '</div>';
+  if (!url) {
+    return '<div class="char-icon-box">' + fallback + '</div>';
+  }
+  const isMain = MAIN_MAP[name] ? ' main-chara' : '';
+  return '<div class="char-icon-box"><img class="char-icon' + isMain + '" src="' + url + '" onerror="this.parentElement.innerHTML=\'<div class=char-initial>' + initial + '</div>\'"></div>';
+}
+
 function buildGroupHtml(list, keyField, subField, emptyEl) {
   const g = {};
   list.forEach(r => { (g[r[keyField]] = g[r[keyField]] || []).push(r); });
@@ -404,27 +419,18 @@ function buildGroupHtml(list, keyField, subField, emptyEl) {
     const rows = g[k].sort((a, b) => ord[a.rating] - ord[b.rating] || a.part.localeCompare(b.part));
     let headerLeft = '<span>' + esc(k) + '</span>';
     if (keyField === 'char') {
-      const url = getAutoIconUrl(k);
-      const isMain = MAIN_MAP[k] ? ' main-chara' : '';
-      const iconHtml = url ? '<div class="char-icon-box"><img class="char-icon' + isMain + '" src="' + url + '" onerror="this.parentElement.style.display=\'none\'"></div>' : '';
-      headerLeft = '<div class="char-header-left">' + iconHtml + '<span>' + esc(k) + '</span></div>';
+      headerLeft = '<div class="char-header-left">' + renderCharIcon(k) + '<span>' + esc(k) + '</span></div>';
     }
     const itemsHtml = rows.map(r => {
       const pClass = r.part === '3部' ? 'p3' : '';
       const noteHtml = r.note ? '<div class="record-sub">' + esc(r.note) + '</div>' : '';
-      let subIconHtml = '';
-      if (subField === 'char') {
-        const subUrl = getAutoIconUrl(r.char);
-        const subMain = MAIN_MAP[r.char] ? ' main-chara' : '';
-        if (subUrl) {
-          subIconHtml = '<div class="char-icon-box"><img class="char-icon' + subMain + '" src="' + subUrl + '" onerror="this.parentElement.style.display=\'none\'"></div>';
-        }
-      }
+      const subIconHtml = subField === 'char' ? renderCharIcon(r.char) : '';
       return '<div class="record-item"><div class="record-main"><div class="record-title"><span class="part-tag ' + pClass + '">' + esc(r.part) + '</span>' + subIconHtml + '<span class="jump-link" onclick="jumpSearch(\'' + nextTab + '\', this.textContent)">' + esc(r[subField]) + '</span></div>' + noteHtml + '</div><span class="badge ' + badgeCls(r.rating) + '">' + r.rating + '</span><button type="button" class="del-btn" onclick="deleteRecord(' + r.id + ')">×</button></div>';
     }).join('');
     return '<div class="group-card"><div class="group-header">' + headerLeft + '<span style="color:var(--muted);font-size:.8rem">' + rows.length + '件</span></div>' + itemsHtml + '</div>';
   }).join('');
 }
+
 
 
 function renderLists() {
