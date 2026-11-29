@@ -465,13 +465,11 @@ function calcOptimal() {
     return;
   }
 
-  // 選択中の「部」の記録をマップ化
   const ratingMap = {};
   records.filter(r => r.part === optState.part).forEach(r => {
     ratingMap[r.char + '|' + r.item] = r.rating;
   });
 
-  // 不足しているデータ（選択中のキャラ × 選択中のアイテム）を抽出
   const missingPairs = [];
   targetChars.forEach(c => {
     itemEntries.forEach(([item]) => {
@@ -481,90 +479,104 @@ function calcOptimal() {
     });
   });
 
-  // 所持アイテムを1個ずつのスロットに展開
+  // 所持アイテムをスロットに展開（最大数制限でメモリ保護）
   const itemSlots = [];
   itemEntries.forEach(([item, qty]) => {
-    for (let k = 0; k < qty; k++) itemSlots.push(item);
+    const limit = Math.min(qty, targetChars.length);
+    for (let k = 0; k < limit; k++) itemSlots.push(item);
   });
 
-  // 反応のスコア定義（未調査は「△ まあまあ」と「× 苦手」の間の扱い）
-  const baseScore = { '◎ とても': 100, '○ 普通': 40, '△ まあまあ': 15, '× 苦手': 1 };
+  const baseScore = { '◎ とても': 100, '○ 普通': 40, '△ まあまあ': 15 };
+  const n = targetChars.length;
+  const m = itemSlots.length;
+  const dim = Math.max(n, m);
 
-  function getPairScore(char, item) {
-    const r = ratingMap[char + '|' + item];
-    const s = r ? baseScore[r] : 8;
+  // コスト行列を作成（最大スコアを最小コスト問題に変換、苦手・無効は0点）
+  const MAX_W = 10000;
+  const cost = Array.from({ length: dim }, () => new Array(dim).fill(MAX_W));
+
+  for (let i = 0; i < n; i++) {
+    const char = targetChars[i];
     const mult = optState.chars[char] === 'high' ? 3 : 1;
-    return s * mult;
+    for (let j = 0; j < m; j++) {
+      const item = itemSlots[j];
+      const r = ratingMap[char + '|' + item];
+      if (r === '× 苦手') continue;
+      const s = r ? baseScore[r] : 8;
+      cost[i][j] = MAX_W - (s * mult);
+    }
   }
 
-  // 優先キャラを先に処理する順で並べ替え
-  const orderedChars = [...targetChars].sort((a, b) => {
-    return (optState.chars[b] === 'high' ? 1 : 0) - (optState.chars[a] === 'high' ? 1 : 0);
-  });
+  // ハンガリアン法（O(N^3)で一瞬で最適マッチングを算出）
+  const u = new Array(dim + 1).fill(0);
+  const v = new Array(dim + 1).fill(0);
+  const p = new Array(dim + 1).fill(0);
+  const way = new Array(dim + 1).fill(0);
 
-  let bestScore = -1;
-  let bestAssign = [];
-  const used = new Array(itemSlots.length).fill(false);
-  const current = [];
-
-  // 全体の合計満足度が最大になる組み合わせを探索
-  function dfs(idx, accScore) {
-    if (idx === orderedChars.length) {
-      if (accScore > bestScore) {
-        bestScore = accScore;
-        bestAssign = [...current];
+  for (let i = 1; i <= dim; i++) {
+    p[0] = i;
+    let j0 = 0;
+    const minv = new Array(dim + 1).fill(Infinity);
+    const used = new Array(dim + 1).fill(false);
+    do {
+      used[j0] = true;
+      const i0 = p[j0];
+      let delta = Infinity;
+      let j1 = 0;
+      for (let j = 1; j <= dim; j++) {
+        if (!used[j]) {
+          const cur = cost[i0 - 1][j - 1] - u[i0] - v[j];
+          if (cur < minv[j]) {
+            minv[j] = cur;
+            way[j] = j0;
+          }
+          if (minv[j] < delta) {
+            delta = minv[j];
+            j1 = j;
+          }
+        }
       }
-      return;
-    }
-    const char = orderedChars[idx];
-    const triedItems = new Set();
+      for (let j = 0; j <= dim; j++) {
+        if (used[j]) {
+          u[p[j]] += delta;
+          v[j] -= delta;
+        } else {
+          minv[j] -= delta;
+        }
+      }
+      j0 = j1;
+    } while (p[j0] !== 0);
+    do {
+      const j1 = way[j0];
+      p[j0] = p[j1];
+      j0 = j1;
+    } while (j0 !== 0);
+  }
 
-    // 残っているアイテムから1つ選んで渡す（「× 苦手」は効果なしのため除外）
-    for (let s = 0; s < itemSlots.length; s++) {
-      if (used[s]) continue;
-      const item = itemSlots[s];
-      if (triedItems.has(item)) continue;
-      triedItems.add(item);
-
-      const knownRating = ratingMap[char + '|' + item];
-      if (knownRating === '× 苦手') continue;
-
-      used[s] = true;
-      current.push({ char: char, item: item, rating: knownRating || null });
-      dfs(idx + 1, accScore + getPairScore(char, item));
-      current.pop();
-      used[s] = false;
-    }
-
-    // 渡さない選択肢（アイテム不足や「× 苦手」しかない場合にも選べるように常に許可）
-    current.push({ char: char, item: null, rating: null });
-    dfs(idx + 1, accScore);
-    current.pop();
-
-
-    // アイテム数がキャラ数より少ない場合の「渡さない」選択肢
-    if (itemSlots.length < orderedChars.length) {
-      current.push({ char: char, item: null, rating: null });
-      dfs(idx + 1, accScore);
-      current.pop();
+  const bestAssign = [];
+  for (let j = 1; j <= dim; j++) {
+    const i = p[j];
+    if (i >= 1 && i <= n) {
+      const char = targetChars[i - 1];
+      if (j <= m && cost[i - 1][j - 1] < MAX_W) {
+        const item = itemSlots[j - 1];
+        bestAssign.push({ char: char, item: item, rating: ratingMap[char + '|' + item] || null });
+      } else {
+        bestAssign.push({ char: char, item: null, rating: null });
+      }
     }
   }
 
-  dfs(0, 0);
-
-  // 結果の並び順を「◎ とても」が上位に来るようにソート
-  const resOrd = { '◎ とても': 1, '○ 普通': 2, '△ まあまあ': 3, 'UN调查': 4, '× 苦手': 5, 'NONE': 6 };
+  const resOrd = { '◎ とても': 1, '○ 普通': 2, '△ まあまあ': 3, 'UN': 4, 'NONE': 5 };
   bestAssign.sort((a, b) => {
-    const keyA = !a.item ? 'NONE' : (a.rating || 'UN调查');
-    const keyB = !b.item ? 'NONE' : (b.rating || 'UN调查');
+    const keyA = !a.item ? 'NONE' : (a.rating || 'UN');
+    const keyB = !b.item ? 'NONE' : (b.rating || 'UN');
     if (resOrd[keyA] !== resOrd[keyB]) return resOrd[keyA] - resOrd[keyB];
     const prioA = optState.chars[a.char] === 'high' ? 0 : 1;
     const prioB = optState.chars[b.char] === 'high' ? 0 : 1;
     return prioA - prioB;
   });
 
-  
-  // 結果の描画
   const resArea = document.getElementById('optResultArea');
   const resList = document.getElementById('optResultList');
   resArea.style.display = 'block';
@@ -586,7 +598,6 @@ function calcOptimal() {
     resList.appendChild(div);
   });
 
-  // 不足データの描画
   const missCard = document.getElementById('optMissingCard');
   const missList = document.getElementById('optMissingList');
   if (!missingPairs.length) {
