@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#1e293b">
 <title>FE万紫千紅 贈り物メモ</title>
-<meta name="app-version" content="v1.6">
+<meta name="app-version" content="v1.7">
 <style>
 :root {
   --bg: #0f172a;
@@ -278,7 +278,9 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
     <div class="card">
       <p style="font-size:.85rem;color:var(--muted);line-height:1.5">データはこのブラウザ内に保存されます。定期的にJSONファイルとしてバックアップできます。</p>
       <button type="button" class="btn-outline" onclick="exportData()">データをファイルに書き出す（JSON）</button>
-      <button type="button" class="btn-outline" onclick="document.getElementById('importFile').click()">バックアップファイルから復元する</button>
+      <button type="button" class="btn-outline" onclick="document.getElementById('mergeFile').click()" style="border-color:#38bdf8;color:#93c5fd;">🔄 別データの統合（マージ）</button>
+      <input type="file" id="mergeFile" accept=".json" style="display:none" onchange="mergeData(event)">
+      <button type="button" class="btn-outline" onclick="document.getElementById('importFile').click()">バックアップから復元する（全置換）</button>
       <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
     </div>
   </div>
@@ -803,6 +805,76 @@ function importData(e) {
   };
   reader.readAsText(file);
 }
+
+function mergeData(e) {
+  const file = e.target.files.item(0);
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const incoming = JSON.parse(ev.target.result);
+      if (!Array.isArray(incoming)) {
+        alert('正しいバックアップファイルではありません');
+        return;
+      }
+
+      const map = new Map();
+      records.forEach(r => map.set(r.part + '|' + r.char + '|' + r.item, r));
+
+      let newCount = 0;
+      let dupCount = 0;
+      incoming.forEach(item => {
+        if (!item.part || !item.char || !item.item || !item.rating) return;
+        const key = item.part + '|' + item.char + '|' + item.item;
+        if (map.has(key)) dupCount++;
+        else newCount++;
+      });
+
+      if (newCount === 0 && dupCount === 0) {
+        alert('統合できる有効なデータが見つかりませんでした');
+        return;
+      }
+
+      let overwrite = false;
+      if (dupCount > 0) {
+        overwrite = confirm(
+          '新規追加: ' + newCount + '件 / 重複データ: ' + dupCount + '件\n\n' +
+          '重複している記録は「読み込んだデータで上書き」しますか？\n' +
+          '（OK = 読み込んだデータで上書き / キャンセル = 現在のデータを優先して新規分のみ追加）'
+        );
+      }
+      } else {
+        if (!confirm('新しい記録 ' + newCount + '件 を現在のデータに追加しますか？')) return;
+      }
+
+      incoming.forEach((item, idx) => {
+        if (!item.part || !item.char || !item.item || !item.rating) return;
+        const key = item.part + '|' + item.char + '|' + item.item;
+        if (!map.has(key) || overwrite) {
+          map.set(key, {
+            id: Date.now() + idx,
+            part: item.part,
+            char: item.char,
+            item: item.item,
+            rating: item.rating,
+            note: item.note || ''
+          });
+        }
+      });
+
+      records = Array.from(map.values());
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      updateAutocomplete();
+      renderLists();
+      showToast('統合完了（全' + records.length + '件になりました）');
+    } catch {
+      alert('ファイルの読み込みに失敗しました');
+    }
+    e.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
 
 document.getElementById('verBadge').textContent = document.querySelector('meta[name="app-version"]').content;
 updateAutocomplete();
