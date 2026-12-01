@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#1e293b">
 <title>FE万紫千紅 贈り物メモ</title>
-<meta name="app-version" content="v1.7">
+<meta name="app-version" content="v1.8">
 <style>
 :root {
   --bg: #0f172a;
@@ -276,12 +276,9 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
 
   <div id="panel-data" class="panel">
     <div class="card">
-      <p style="font-size:.85rem;color:var(--muted);line-height:1.5">データはこのブラウザ内に保存されます。定期的にJSONファイルとしてバックアップできます。</p>
-      <button type="button" class="btn-outline" onclick="exportData()">データをファイルに書き出す（JSON）</button>
-      <button type="button" class="btn-outline" onclick="document.getElementById('mergeFile').click()" style="border-color:#38bdf8;color:#93c5fd;">🔄 別データの統合（マージ）</button>
-      <input type="file" id="mergeFile" accept=".json" style="display:none" onchange="mergeData(event)">
-      <button type="button" class="btn-outline" onclick="document.getElementById('importFile').click()">バックアップから復元する（全置換）</button>
-      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+      <p style="font-size:.85rem;color:var(--muted);line-height:1.5;margin-bottom:12px;">Googleスプレッドシートと記録データを双方向で同期できます。</p>
+      <button type="button" class="btn-outline" style="border-color:#10b981;color:#34d399;" onclick="exportAllToSheet()">📤 スプレッドシートへ出力</button>
+      <button type="button" class="btn-outline" style="border-color:#38bdf8;color:#93c5fd;" onclick="importFromSheet()">📥 スプレッドシートからデータを取り込み</button>
     </div>
   </div>
 </div>
@@ -786,94 +783,84 @@ function renderLists() {
   buildGroupHtml(records.filter(r => (!qi || r.item.toLowerCase().includes(qi)) && (!pi || r.part === pi) && (!fi || r.rating === fi)), 'item', 'char', document.getElementById('listByItem'));
 }
 
-function exportData() {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' }));
-  a.download = 'fe_gift_backup_' + new Date().toISOString().slice(0, 10) + '.json';
-  a.click();
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbxwv3NXeCUcWKd_av7BOREHAE_OGDq1pGa9EOroFMNxlQzMCaVtSQIK0SdhBRRWL4qK/exec';
+
+function sendToGas(payload) {
+  if (!GAS_URL || GAS_URL.startsWith('ここに')) return false;
+  fetch(GAS_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  }).catch(() => {});
+  return true;
 }
 
-function importData(e) {
-  const file = e.target.files.item(0);
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    try {
-      const data = JSON.parse(ev.target.result);
-      if (Array.isArray(data)) { records = data; localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); updateAutocomplete(); renderLists(); showToast('データを復元しました'); }
-    } catch { alert('読み込みに失敗しました'); }
-  };
-  reader.readAsText(file);
+function exportAllToSheet() {
+  if (!records.length) {
+    alert('出力する記録がありません');
+    return;
+  }
+  if (!confirm('現在の全記録（' + records.length + '件）をスプレッドシートへ出力しますか？')) return;
+  sendToGas(records);
+  showToast('スプレッドシートへ送信しました');
 }
 
-function mergeData(e) {
-  const file = e.target.files.item(0);
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    try {
-      const incoming = JSON.parse(ev.target.result);
-      if (!Array.isArray(incoming)) {
-        alert('正しいバックアップファイルではありません');
-        return;
-      }
-
-      const map = new Map();
-      records.forEach(r => map.set(r.part + '|' + r.char + '|' + r.item, r));
-
-      let newCount = 0;
-      let dupCount = 0;
-      incoming.forEach(item => {
-        if (!item.part || !item.char || !item.item || !item.rating) return;
-        const key = item.part + '|' + item.char + '|' + item.item;
-        if (map.has(key)) dupCount++;
-        else newCount++;
-      });
-
-      if (newCount === 0 && dupCount === 0) {
-        alert('統合できる有効なデータが見つかりませんでした');
-        return;
-      }
-
-      let overwrite = false;
-      if (dupCount > 0) {
-        overwrite = confirm(
-          '新規追加: ' + newCount + '件 / 重複データ: ' + dupCount + '件\n\n' +
-          '重複している記録は「読み込んだデータで上書き」しますか？\n' +
-          '（OK = 読み込んだデータで上書き / キャンセル = 現在のデータを優先して新規分のみ追加）'
-        );
-      } else {
-        if (!confirm('新しい記録 ' + newCount + '件 を現在のデータに追加しますか？')) return;
-      }
-
-      incoming.forEach((item, idx) => {
-        if (!item.part || !item.char || !item.item || !item.rating) return;
-        const key = item.part + '|' + item.char + '|' + item.item;
-        if (!map.has(key) || overwrite) {
-          map.set(key, {
-            id: Date.now() + idx,
-            part: item.part,
-            char: item.char,
-            item: item.item,
-            rating: item.rating,
-            note: item.note || ''
-          });
-        }
-      });
-
-      records = Array.from(map.values());
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-      updateAutocomplete();
-      renderLists();
-      showToast('統合完了（全' + records.length + '件になりました）');
-    } catch {
-      alert('ファイルの読み込みに失敗しました');
+async function importFromSheet() {
+  showToast('スプレッドシートから取得中...');
+  try {
+    const res = await fetch(GAS_URL);
+    const incoming = await res.json();
+    if (!Array.isArray(incoming) || !incoming.length) {
+      alert('スプレッドシートに有効なデータがありませんでした');
+      return;
     }
-    e.target.value = '';
-  };
-  reader.readAsText(file);
-}
 
+    const map = new Map();
+    records.forEach(r => map.set(r.part + '|' + r.char + '|' + r.item, r));
+
+    let newCount = 0;
+    let dupCount = 0;
+    incoming.forEach(item => {
+      const key = item.part + '|' + item.char + '|' + item.item;
+      if (map.has(key)) dupCount++;
+      else newCount++;
+    });
+
+    let overwrite = false;
+    if (dupCount > 0) {
+      overwrite = confirm(
+        '新規追加: ' + newCount + '件 / 重複データ: ' + dupCount + '件\n\n' +
+        '重複している記録は「スプレッドシートの内容で上書き」しますか？\n' +
+        '（OK = シートの内容で上書き / キャンセル = 現在のデータを優先して新規分のみ追加）'
+      );
+    } else {
+      if (!confirm('新しい記録 ' + newCount + '件 を取り込みますか？')) return;
+    }
+
+    incoming.forEach((item, idx) => {
+      const key = item.part + '|' + item.char + '|' + item.item;
+      if (!map.has(key) || overwrite) {
+        map.set(key, {
+          id: Date.now() + idx,
+          part: item.part,
+          char: item.char,
+          item: item.item,
+          rating: item.rating,
+          note: item.note || ''
+        });
+      }
+    });
+
+    records = Array.from(map.values());
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    updateAutocomplete();
+    renderLists();
+    showToast('取り込み完了（全' + records.length + '件）');
+  } catch (err) {
+    alert('取り込みに失敗しました。GASのURLやデプロイ設定（アクセスできるユーザー：全員）を確認してください。');
+  }
+}
 
 document.getElementById('verBadge').textContent = document.querySelector('meta[name="app-version"]').content;
 updateAutocomplete();
