@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#1e293b">
 <title>FE万紫千紅 贈り物メモ</title>
-<meta name="app-version" content="v1.10">
+<meta name="app-version" content="v1.11">
 <style>
 :root {
   --bg: #0f172a;
@@ -666,20 +666,27 @@ function updateAddCandidates() {
   const allItems = [...new Set(records.map(r => r.item))].sort();
   const curChar = document.getElementById('inputChar').value.trim();
 
-  if (!curChar) {
-    document.getElementById('addItemList').innerHTML = allItems.map(i => '<option value="' + esc(i) + '">').join('');
-    renderTodo();
-    return;
+  let candItems = allItems;
+  if (curChar) {
+    const doneItems = new Set(
+      records
+        .filter(r => r.part === selectedPart && r.char === curChar)
+        .map(r => r.item)
+    );
+    candItems = allItems.filter(i => !doneItems.has(i));
   }
 
-  const doneItems = new Set(
-    records
-      .filter(r => r.part === selectedPart && r.char === curChar)
-      .map(r => r.item)
-  );
+  // Android Chromeのdatalistキャッシュを強制リセットするため要素ごと再生成
+  const oldList = document.getElementById('addItemList');
+  if (oldList) {
+    const newList = document.createElement('datalist');
+    newList.id = 'addItemList';
+    newList.innerHTML = candItems.map(i => '<option value="' + esc(i) + '">').join('');
+    oldList.replaceWith(newList);
+    const inputItem = document.getElementById('inputItem');
+    inputItem.setAttribute('list', 'addItemList');
+  }
 
-  const candItems = allItems.filter(i => !doneItems.has(i));
-  document.getElementById('addItemList').innerHTML = candItems.map(i => '<option value="' + esc(i) + '">').join('');
   renderTodo();
 }
 
