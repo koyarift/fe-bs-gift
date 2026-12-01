@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#1e293b">
 <title>FE万紫千紅 贈り物メモ</title>
-<meta name="app-version" content="v1.8">
+<meta name="app-version" content="v1.9">
 <style>
 :root {
   --bg: #0f172a;
@@ -168,10 +168,10 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
 
       <label>贈り物名</label>
       <div class="input-wrap">
-        <input type="text" id="inputItem" list="itemList" placeholder="贈り物名を入力">
-        <button type="button" class="clear-btn" onclick="clearField('inputItem')">×</button>
+        <input type="text" id="inputItem" list="addItemList" placeholder="贈り物名を入力" oninput="updateAddCandidates()">
+        <button type="button" class="clear-btn" onclick="clearField('inputItem'); updateAddCandidates();">×</button>
       </div>
-      <datalist id="itemList"></datalist>
+      <datalist id="addItemList"></datalist>
 
       <label>反応</label>
       <div class="rating-grid">
@@ -322,6 +322,7 @@ function selectPart(part, btn) {
   selectedPart = part;
   document.querySelectorAll('.part-btn').forEach(b => b.classList.remove('selected'));
   btn.classList.add('selected');
+  updateAddCandidates();
   renderTodo();
 }
 
@@ -657,6 +658,28 @@ function updateAutocomplete() {
   document.getElementById('charList').innerHTML = chars.map(c => '<option value="' + esc(c) + '">').join('');
   document.getElementById('itemList').innerHTML = items.map(i => '<option value="' + esc(i) + '">').join('');
   document.getElementById('countBadge').textContent = records.length + '件';
+  updateAddCandidates();
+  renderTodo();
+}
+
+function updateAddCandidates() {
+  const allItems = [...new Set(records.map(r => r.item))].sort();
+  const curChar = document.getElementById('inputChar').value.trim();
+
+  if (!curChar) {
+    document.getElementById('addItemList').innerHTML = allItems.map(i => '<option value="' + esc(i) + '">').join('');
+    renderTodo();
+    return;
+  }
+
+  const doneItems = new Set(
+    records
+      .filter(r => r.part === selectedPart && r.char === curChar)
+      .map(r => r.item)
+  );
+
+  const candItems = allItems.filter(i => !doneItems.has(i));
+  document.getElementById('addItemList').innerHTML = candItems.map(i => '<option value="' + esc(i) + '">').join('');
   renderTodo();
 }
 
@@ -664,9 +687,14 @@ function renderTodo() {
   const area = document.getElementById('todoArea');
   const listEl = document.getElementById('todoList');
   const titleEl = document.getElementById('todoTitle');
-  const chars = [...new Set(records.map(r => r.char))];
+  const curChar = document.getElementById('inputChar').value.trim();
+
+  const chars = curChar ? [curChar] : [...new Set(records.map(r => r.char))];
   const items = [...new Set(records.map(r => r.item))];
-  if (!chars.length || !items.length) { area.style.display = 'none'; return; }
+  if (!chars.length || !items.length) {
+    area.style.display = 'none';
+    return;
+  }
 
   const doneSet = new Set(records.map(r => r.part + '|' + r.char + '|' + r.item));
   const missing = [];
@@ -677,14 +705,21 @@ function renderTodo() {
       }
     });
   });
-  if (!missing.length) { area.style.display = 'none'; return; }
+
+  if (!missing.length) {
+    area.style.display = 'none';
+    return;
+  }
 
   area.style.display = 'block';
-  titleEl.textContent = '🔍 ' + selectedPart + 'の未調査（残り' + missing.length + '件から抜粋）';
+  const labelPrefix = curChar ? selectedPart + '・' + curChar : selectedPart;
+  titleEl.textContent = '🔍 ' + labelPrefix + 'の未調査（残り' + missing.length + '件から抜粋）';
+
   for (let i = missing.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [missing[i], missing[j]] = [missing[j], missing[i]];
   }
+
   listEl.innerHTML = '';
   missing.slice(0, 8).forEach(m => {
     const btn = document.createElement('button');
@@ -695,6 +730,7 @@ function renderTodo() {
     btn.onclick = () => {
       document.getElementById('inputChar').value = m.char;
       document.getElementById('inputItem').value = m.item;
+      updateAddCandidates();
       window.scrollTo({ top: 0, behavior: 'smooth' });
       showToast('入力欄にセットしました');
     };
