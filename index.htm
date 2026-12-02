@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#1e293b">
 <title>FE万紫千紅 贈り物メモ</title>
-<meta name="app-version" content="v1.11">
+<meta name="app-version" content="v1.12">
 <style>
 :root {
   --bg: #0f172a;
@@ -662,6 +662,8 @@ function updateAutocomplete() {
   renderTodo();
 }
 
+let listSeq = 0;
+
 function updateAddCandidates() {
   const allItems = [...new Set(records.map(r => r.item))].sort();
   const curChar = document.getElementById('inputChar').value.trim();
@@ -676,16 +678,23 @@ function updateAddCandidates() {
     candItems = allItems.filter(i => !doneItems.has(i));
   }
 
-  // Android Chromeのdatalistキャッシュを強制リセットするため要素ごと再生成
-  const oldList = document.getElementById('addItemList');
+  // Android Chromeのキャッシュを確実に破棄するため毎回新しいIDを生成して紐づける
+  const inputItem = document.getElementById('inputItem');
+  const oldId = inputItem.getAttribute('list');
+  const oldList = oldId ? document.getElementById(oldId) : null;
+
+  listSeq++;
+  const newId = 'addItemList_' + listSeq;
+  const newList = document.createElement('datalist');
+  newList.id = newId;
+  newList.innerHTML = candItems.map(i => '<option value="' + esc(i) + '">').join('');
+
   if (oldList) {
-    const newList = document.createElement('datalist');
-    newList.id = 'addItemList';
-    newList.innerHTML = candItems.map(i => '<option value="' + esc(i) + '">').join('');
     oldList.replaceWith(newList);
-    const inputItem = document.getElementById('inputItem');
-    inputItem.setAttribute('list', 'addItemList');
+  } else {
+    inputItem.parentElement.after(newList);
   }
+  inputItem.setAttribute('list', newId);
 
   renderTodo();
 }
