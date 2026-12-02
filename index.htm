@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#1e293b">
 <title>FE万紫千紅 贈り物メモ</title>
-<meta name="app-version" content="v1.13">
+<meta name="app-version" content="v1.14">
 <style>
 :root {
   --bg: #0f172a;
@@ -655,8 +655,10 @@ function esc(str) {
 function updateAutocomplete() {
   const chars = [...new Set(records.map(r => r.char))].sort();
   const items = [...new Set(records.map(r => r.item))].sort();
-  document.getElementById('charList').innerHTML = chars.map(c => '<option value="' + esc(c) + '">').join('');
-  document.getElementById('itemList').innerHTML = items.map(i => '<option value="' + esc(i) + '">').join('');
+  const charListEl = document.getElementById('charList');
+  const itemListEl = document.getElementById('itemList');
+  if (charListEl) charListEl.innerHTML = chars.map(c => '<option value="' + esc(c) + '">').join('');
+  if (itemListEl) itemListEl.innerHTML = items.map(i => '<option value="' + esc(i) + '">').join('');
   document.getElementById('countBadge').textContent = records.length + '件';
   updateAddCandidates();
 }
