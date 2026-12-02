@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#1e293b">
 <title>FE万紫千紅 贈り物メモ</title>
-<meta name="app-version" content="v1.14">
+<meta name="app-version" content="v1.15">
 <style>
 :root {
   --bg: #0f172a;
@@ -129,6 +129,15 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
   padding: 10px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
 }
 .badge-unknown { background: rgba(56, 189, 248, .15); color: #38bdf8; border: 1px solid #0284c7; }
+.price-input {
+  width: 78px !important; padding: 4px 6px !important; font-size: .82rem !important;
+  text-align: right; border-radius: 6px !important;
+}
+.price-tag {
+  font-size: .75rem; color: #fbbf24; background: rgba(251, 191, 36, .12);
+  border: 1px solid rgba(251, 191, 36, .4); padding: 2px 6px; border-radius: 6px; margin-left: 6px;
+}
+.mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
 </style>
 </head>
 <body>
@@ -180,6 +189,9 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
         <button type="button" class="rating-btn" data-val="△ まあまあ" onclick="selectRating('△ まあまあ', this)">△ まあまあ</button>
         <button type="button" class="rating-btn" data-val="× 苦手" onclick="selectRating('× 苦手', this)">× 苦手</button>
       </div>
+
+      <label>価格（G・任意 / 贈り物ごとに共通保存）</label>
+      <input type="number" id="inputPrice" inputmode="numeric" placeholder="例: 500">
 
       <label>メモ（任意）</label>
       <input type="text" id="inputNote" placeholder="補足があれば入力">
@@ -254,6 +266,13 @@ input[type="text"], select { width: 100%; padding: 10px 12px; border-radius: 8px
       <div id="optItemPool" class="chip-pool"></div>
       <div id="optSelectedItems"></div>
 
+      <label>④ 同じ評価のときの価格優先</label>
+      <div class="mode-grid">
+        <button type="button" class="part-btn price-mode selected" onclick="selectPriceMode('none', this)">指定なし</button>
+        <button type="button" class="part-btn price-mode" onclick="selectPriceMode('cheap', this)">安い順（節約）</button>
+        <button type="button" class="part-btn price-mode" onclick="selectPriceMode('expensive', this)">高い順</button>
+      </div>
+      
       <button type="button" class="btn-primary" onclick="calcOptimal()">🎯 最適解を計算する</button>
     </div>
 
@@ -290,6 +309,19 @@ const STORAGE_KEY = 'fe_gift_records_v2';
 let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
 let selectedPart = '1部';
 let selectedRating = '◎ とても';
+
+const PRICE_KEY = 'fe_item_prices_v1';
+let itemPrices = JSON.parse(localStorage.getItem(PRICE_KEY) || '{}');
+
+function setItemPrice(itemName, val) {
+  const num = parseInt(val, 10);
+  if (isNaN(num) || num <= 0) {
+    delete itemPrices[itemName];
+  } else {
+    itemPrices[itemName] = num;
+  }
+  localStorage.setItem(PRICE_KEY, JSON.stringify(itemPrices));
+}
 
 const IMG_BASE = 'https://www.nintendo.com/jp/games/switch2/aacsa/assets/data/webp/character/';
 const MAIN_MAP = {
@@ -401,6 +433,7 @@ function changeOptQty(name, delta) {
 }
 
 function renderOptUI() {
+  const curMode = optState.priceMode || 'none'; 
   document.querySelectorAll('.opt-part').forEach(b => {
     b.classList.toggle('selected', b.textContent === optState.part);
   });
@@ -492,8 +525,11 @@ function calcOptimal() {
   const dim = Math.max(n, m);
 
   // コスト行列を作成（最大スコアを最小コスト問題に変換、苦手・無効は0点）
-  const MAX_W = 10000;
+  const MAX_W = 1000000;
   const cost = Array.from({ length: dim }, () => new Array(dim).fill(MAX_W));
+  const priceMode = optState.priceMode || 'none';
+  const knownPrices = Object.values(itemPrices).filter(v => v > 0);
+  const maxPrice = knownPrices.length ? Math.max(...knownPrices) : 1000;
 
   for (let i = 0; i < n; i++) {
     const char = targetChars[i];
@@ -502,10 +538,21 @@ function calcOptimal() {
       const item = itemSlots[j];
       const r = ratingMap[char + '|' + item];
       if (r === '× 苦手') continue;
-      const s = r ? baseScore[r] : 8;
-      cost[i][j] = MAX_W - (s * mult);
+
+      const base = (r ? baseScore[r] : 8) * mult * 1000;
+      let priceBonus = 0;
+      const p = itemPrices[item];
+      if (priceMode === 'cheap' && p > 0) {
+        // 安いほどボーナス大（1〜900点）
+        priceBonus = Math.round((1 - Math.min(p, maxPrice) / (maxPrice + 1)) * 900);
+      } else if (priceMode === 'expensive' && p > 0) {
+        // 高いほどボーナス大（1〜900点）
+        priceBonus = Math.round((Math.min(p, maxPrice) / (maxPrice + 1)) * 900);
+      }
+      cost[i][j] = MAX_W - (base + priceBonus);
     }
   }
+
 
   // ハンガリアン法（O(N^3)で一瞬で最適マッチングを算出）
   const u = new Array(dim + 1).fill(0);
@@ -593,7 +640,8 @@ function calcOptimal() {
       const badgeHtml = a.rating
         ? '<span class="badge ' + badgeCls(a.rating) + '">' + a.rating + '</span>'
         : '<span class="badge badge-unknown">❓ 未調査</span>';
-      div.innerHTML = '<div class="opt-row-left">' + renderCharIcon(a.char) + '<div><div>' + esc(a.char) + prioTag + '</div><div style="color:#fbbf24;font-size:.85rem;margin-top:2px;">🎁 ' + esc(a.item) + '</div></div></div>' + badgeHtml;
+      const pTag = itemPrices[a.item] ? '<span class="price-tag">' + itemPrices[a.item] + 'G</span>' : '';
+      div.innerHTML = '<div class="opt-row-left">' + renderCharIcon(a.char) + '<div><div>' + esc(a.char) + prioTag + '</div><div style="color:#fbbf24;font-size:.85rem;margin-top:2px;">🎁 ' + esc(a.item) + ' ' + pTag + '</div></div></div>' + badgeHtml;
     }
     resList.appendChild(div);
   });
@@ -770,6 +818,9 @@ function saveRecord() {
     showToast(selectedPart + 'として記録しました');
   }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+  const priceVal = document.getElementById('inputPrice').value.trim();
+  if (priceVal !== '') setItemPrice(item, priceVal);
+  document.getElementById('inputPrice').value = '';
   document.getElementById('inputItem').value = '';
   updateAutocomplete();
 }
@@ -816,6 +867,10 @@ function buildGroupHtml(list, keyField, subField, emptyEl) {
     let headerLeft = '<span>' + esc(k) + '</span>';
     if (keyField === 'char') {
       headerLeft = '<div class="char-header-left">' + renderCharIcon(k) + '<span>' + esc(k) + '</span></div>';
+    } else if (keyField === 'item') {
+      const pVal = itemPrices[k] || '';
+      headerLeft = '<div class="char-header-left"><span>' + esc(k) + '</span>' +
+        '<input type="number" class="price-input" inputmode="numeric" placeholder="価格G" value="' + pVal + '" onchange="setItemPrice(\'' + esc(k).replace(/'/g, "\\'") + '\', this.value)"></div>';
     }
     const itemsHtml = rows.map(r => {
       const pClass = r.part === '3部' ? 'p3' : '';
@@ -827,7 +882,12 @@ function buildGroupHtml(list, keyField, subField, emptyEl) {
   }).join('');
 }
 
-
+function selectPriceMode(mode, btn) {
+  optState.priceMode = mode;
+  document.querySelectorAll('.price-mode').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  saveOptState();
+}
 
 function renderLists() {
   const qc = document.getElementById('searchChar').value.trim().toLowerCase(), pc = document.getElementById('filterCharPart').value, fc = document.getElementById('filterCharRating').value;
