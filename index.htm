@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#1e293b">
 <title>FE万紫千紅 贈り物メモ</title>
-<meta name="app-version" content="v1.15">
+<meta name="app-version" content="v1.16">
 <style>
 :root {
   --bg: #0f172a;
@@ -915,9 +915,14 @@ function exportAllToSheet() {
     return;
   }
   if (!confirm('現在の全記録（' + records.length + '件）をスプレッドシートへ出力しますか？')) return;
-  sendToGas(records);
+  const payload = records.map(r => ({
+    ...r,
+    price: itemPrices[r.item] || 0
+  }));
+  sendToGas(payload);
   showToast('スプレッドシートへ送信しました');
 }
+
 
 async function importFromSheet() {
   showToast('スプレッドシートから取得中...');
@@ -951,25 +956,29 @@ async function importFromSheet() {
       if (!confirm('新しい記録 ' + newCount + '件 を取り込みますか？')) return;
     }
 
-    incoming.forEach((item, idx) => {
-      const key = item.part + '|' + item.char + '|' + item.item;
-      if (!map.has(key) || overwrite) {
-        map.set(key, {
-          id: Date.now() + idx,
-          part: item.part,
-          char: item.char,
-          item: item.item,
-          rating: item.rating,
-          note: item.note || ''
-        });
-      }
-    });
+  incoming.forEach((item, idx) => {
+    const key = item.part + '|' + item.char + '|' + item.item;
+    if (!map.has(key) || overwrite) {
+      map.set(key, {
+        id: Date.now() + idx,
+        part: item.part,
+        char: item.char,
+        item: item.item,
+        rating: item.rating,
+        note: item.note || ''
+      });
+    }
+    if (item.price > 0 && (!itemPrices[item.item] || overwrite)) {
+      itemPrices[item.item] = item.price;
+    }
+  });
 
-    records = Array.from(map.values());
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-    updateAutocomplete();
-    renderLists();
-    showToast('取り込み完了（全' + records.length + '件）');
+  records = Array.from(map.values());
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+  localStorage.setItem(PRICE_KEY, JSON.stringify(itemPrices));
+  updateAutocomplete();
+  renderLists();
+  showToast('取り込み完了（全' + records.length + '件）');
   } catch (err) {
     alert('取り込みに失敗しました。GASのURLやデプロイ設定（アクセスできるユーザー：全員）を確認してください。');
   }
